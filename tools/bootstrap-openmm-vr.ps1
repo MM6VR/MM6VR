@@ -26,16 +26,16 @@ try {
     Pop-Location
 }
 
-$cargo = Join-Path $openmm "openmmCargo.toml"
-$engine = Join-Path $openmm "openmmsrcgameenderingengine.rs"
-$player = Join-Path $openmm "openmmsrcgameplayermod.rs"
+$cargo = [IO.Path]::Combine($openmm, "openmm", "Cargo.toml")
+$engine = [IO.Path]::Combine($openmm, "openmm", "src", "game", "rendering", "engine.rs")
+$player = [IO.Path]::Combine($openmm, "openmm", "src", "game", "player", "mod.rs")
 
 if (-not (Test-Path $cargo) -or -not (Test-Path $engine) -or -not (Test-Path $player)) {
     throw "OpenMM source layout is not what this bootstrap expects."
 }
 
 $cargoText = Get-Content -Raw $cargo
-if ($cargoText -notmatch 'bevy_mod_openxr') {
+if ($cargoText -notmatch "bevy_mod_openxr") {
     $marker = 'bevy-framepace = "0.21"'
     $addition = $marker + [Environment]::NewLine + 'bevy_mod_openxr = "0.5.0"' + [Environment]::NewLine + 'bevy_xr_utils = "0.5.0"'
     if ($cargoText.Contains($marker)) {
@@ -47,7 +47,7 @@ if ($cargoText -notmatch 'bevy_mod_openxr') {
 }
 
 $engineText = Get-Content -Raw $engine
-if ($engineText -notmatch 'bevy_mod_openxr::add_xr_plugins') {
+if ($engineText -notmatch "bevy_mod_openxr::add_xr_plugins") {
     $marker = 'use bevy::log::LogPlugin;'
     $addition = $marker + [Environment]::NewLine + 'use bevy_mod_openxr::add_xr_plugins;' + [Environment]::NewLine + 'use bevy_xr_utils::tracking_utils::TrackingUtilitiesPlugin;'
     if ($engineText.Contains($marker)) {
@@ -61,13 +61,13 @@ $oldPlugins = 'app.add_plugins(plugins)' + [Environment]::NewLine + '           
 $newPlugins = 'app.add_plugins(add_xr_plugins(plugins))' + [Environment]::NewLine + '            .add_plugins(TrackingUtilitiesPlugin)' + [Environment]::NewLine + '            .add_plugins(FramepacePlugin);'
 if ($engineText.Contains($oldPlugins)) {
     $engineText = $engineText.Replace($oldPlugins, $newPlugins)
-} elseif ($engineText -notmatch 'add_xr_plugins(plugins)') {
+} elseif ($engineText -notmatch "add_xr_plugins\(plugins\)") {
     throw "Could not find the expected OpenMM plugin chain in engine.rs."
 }
 Set-Content -Path $engine -Value $engineText -NoNewline
 
 $playerText = Get-Content -Raw $player
-if ($playerText -notmatch 'XrTrackedView') {
+if ($playerText -notmatch "XrTrackedView") {
     $marker = 'use bevy::prelude::*;'
     $addition = $marker + [Environment]::NewLine + 'use bevy_xr_utils::tracking_utils::XrTrackedView;'
     if ($playerText.Contains($marker)) {
@@ -81,7 +81,7 @@ $oldCamera = 'Camera3d::default(),' + [Environment]::NewLine + '            Spat
 $newCamera = 'Camera3d::default(),' + [Environment]::NewLine + '            XrTrackedView,' + [Environment]::NewLine + '            SpatialListener::new(4.0),'
 if ($playerText.Contains($oldCamera)) {
     $playerText = $playerText.Replace($oldCamera, $newCamera)
-} elseif ($playerText -notmatch 'XrTrackedView') {
+} elseif ($playerText -notmatch "XrTrackedView") {
     throw "Could not find the expected OpenMM player camera components."
 }
 Set-Content -Path $player -Value $playerText -NoNewline
