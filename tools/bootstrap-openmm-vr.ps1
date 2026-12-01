@@ -26,9 +26,9 @@ try {
     Pop-Location
 }
 
-$cargo = Join-Path $openmm "openmm\Cargo.toml"
-$engine = Join-Path $openmm "openmm\src\game\rendering\engine.rs"
-$player = Join-Path $openmm "openmm\src\game\player\mod.rs"
+$cargo = Join-Path $openmm "openmmCargo.toml"
+$engine = Join-Path $openmm "openmmsrcgameenderingengine.rs"
+$player = Join-Path $openmm "openmmsrcgameplayermod.rs"
 
 if (-not (Test-Path $cargo) -or -not (Test-Path $engine) -or -not (Test-Path $player)) {
     throw "OpenMM source layout is not what this bootstrap expects."
@@ -36,53 +36,54 @@ if (-not (Test-Path $cargo) -or -not (Test-Path $engine) -or -not (Test-Path $pl
 
 $cargoText = Get-Content -Raw $cargo
 if ($cargoText -notmatch 'bevy_mod_openxr') {
-    $cargoReplacement = 'bevy-framepace = "0.21"' + [Environment]::NewLine + 'bevy_mod_openxr = "0.5.0"' + [Environment]::NewLine + 'bevy_xr_utils = "0.5.0"'
-    $cargoText = $cargoText -replace '(?m)^bevy-framepace = "0\.21"\r?
-    Set-Content -Path $cargo -Value $cargoText -NoNewline
+    $marker = 'bevy-framepace = "0.21"'
+    $addition = $marker + [Environment]::NewLine + 'bevy_mod_openxr = "0.5.0"' + [Environment]::NewLine + 'bevy_xr_utils = "0.5.0"'
+    if ($cargoText.Contains($marker)) {
+        $cargoText = $cargoText.Replace($marker, $addition)
+        Set-Content -Path $cargo -Value $cargoText -NoNewline
+    } else {
+        throw "Could not find the bevy-framepace dependency in OpenMM Cargo.toml."
+    }
 }
 
 $engineText = Get-Content -Raw $engine
 if ($engineText -notmatch 'bevy_mod_openxr::add_xr_plugins') {
-    $engineImports = 'use bevy::log::LogPlugin;' + [Environment]::NewLine + 'use bevy_mod_openxr::add_xr_plugins;' + [Environment]::NewLine + 'use bevy_xr_utils::tracking_utils::TrackingUtilitiesPlugin;'
-    $engineText = $engineText -replace 'use bevy::log::LogPlugin;', $engineImports
+    $marker = 'use bevy::log::LogPlugin;'
+    $addition = $marker + [Environment]::NewLine + 'use bevy_mod_openxr::add_xr_plugins;' + [Environment]::NewLine + 'use bevy_xr_utils::tracking_utils::TrackingUtilitiesPlugin;'
+    if ($engineText.Contains($marker)) {
+        $engineText = $engineText.Replace($marker, $addition)
+    } else {
+        throw "Could not find the LogPlugin import in OpenMM engine.rs."
+    }
 }
-$engineText = $engineText.Replace('app.add_plugins(plugins)' + [Environment]::NewLine + '            .add_plugins(FramepacePlugin);', 'app.add_plugins(add_xr_plugins(plugins))' + [Environment]::NewLine + '            .add_plugins(TrackingUtilitiesPlugin)' + [Environment]::NewLine + '            .add_plugins(FramepacePlugin);')
+
+$oldPlugins = 'app.add_plugins(plugins)' + [Environment]::NewLine + '            .add_plugins(FramepacePlugin);'
+$newPlugins = 'app.add_plugins(add_xr_plugins(plugins))' + [Environment]::NewLine + '            .add_plugins(TrackingUtilitiesPlugin)' + [Environment]::NewLine + '            .add_plugins(FramepacePlugin);'
+if ($engineText.Contains($oldPlugins)) {
+    $engineText = $engineText.Replace($oldPlugins, $newPlugins)
+} elseif ($engineText -notmatch 'add_xr_plugins(plugins)') {
+    throw "Could not find the expected OpenMM plugin chain in engine.rs."
+}
 Set-Content -Path $engine -Value $engineText -NoNewline
 
 $playerText = Get-Content -Raw $player
 if ($playerText -notmatch 'XrTrackedView') {
-    $playerImports = 'use bevy::prelude::*;' + [Environment]::NewLine + 'use bevy_xr_utils::tracking_utils::XrTrackedView;'
-    $playerText = $playerText -replace 'use bevy::prelude::\*;', $playerImports
-}
-$playerText = $playerText.Replace('Camera3d::default(),' + [Environment]::NewLine + '            SpatialListener::new(4.0),', 'Camera3d::default(),' + [Environment]::NewLine + '            XrTrackedView,' + [Environment]::NewLine + '            SpatialListener::new(4.0),')
-Set-Content -Path $player -Value $playerText -NoNewline
-
-Write-Host ""
-Write-Host "MM6VR OpenMM VR bootstrap complete."
-Write-Host "OpenMM source: $openmm"
-Write-Host ""
-Write-Host "Next build:"
-Write-Host "  cd $openmm"
-Write-Host "  cargo build --release"
-Write-Host ""
-Write-Host "Place/copy your own MM6 installation data where OpenMM expects it."
-Write-Host "Do not commit MM6 game data to the MM6VR repository."
-, $cargoReplacement
-    Set-Content -Path $cargo -Value $cargoText -NoNewline
+    $marker = 'use bevy::prelude::*;'
+    $addition = $marker + [Environment]::NewLine + 'use bevy_xr_utils::tracking_utils::XrTrackedView;'
+    if ($playerText.Contains($marker)) {
+        $playerText = $playerText.Replace($marker, $addition)
+    } else {
+        throw "Could not find the Bevy prelude import in player/mod.rs."
+    }
 }
 
-$engineText = Get-Content -Raw $engine
-if ($engineText -notmatch 'bevy_mod_openxr::add_xr_plugins') {
-    $engineText = $engineText -replace 'use bevy::log::LogPlugin;', 'use bevy::log::LogPlugin;' + [Environment]::NewLine + 'use bevy_mod_openxr::add_xr_plugins;' + [Environment]::NewLine + 'use bevy_xr_utils::tracking_utils::TrackingUtilitiesPlugin;'
+$oldCamera = 'Camera3d::default(),' + [Environment]::NewLine + '            SpatialListener::new(4.0),'
+$newCamera = 'Camera3d::default(),' + [Environment]::NewLine + '            XrTrackedView,' + [Environment]::NewLine + '            SpatialListener::new(4.0),'
+if ($playerText.Contains($oldCamera)) {
+    $playerText = $playerText.Replace($oldCamera, $newCamera)
+} elseif ($playerText -notmatch 'XrTrackedView') {
+    throw "Could not find the expected OpenMM player camera components."
 }
-$engineText = $engineText.Replace('app.add_plugins(plugins)' + [Environment]::NewLine + '            .add_plugins(FramepacePlugin);', 'app.add_plugins(add_xr_plugins(plugins))' + [Environment]::NewLine + '            .add_plugins(TrackingUtilitiesPlugin)' + [Environment]::NewLine + '            .add_plugins(FramepacePlugin);')
-Set-Content -Path $engine -Value $engineText -NoNewline
-
-$playerText = Get-Content -Raw $player
-if ($playerText -notmatch 'XrTrackedView') {
-    $playerText = $playerText -replace 'use bevy::prelude::\*;', 'use bevy::prelude::*;' + [Environment]::NewLine + 'use bevy_xr_utils::tracking_utils::XrTrackedView;'
-}
-$playerText = $playerText.Replace('Camera3d::default(),' + [Environment]::NewLine + '            SpatialListener::new(4.0),', 'Camera3d::default(),' + [Environment]::NewLine + '            XrTrackedView,' + [Environment]::NewLine + '            SpatialListener::new(4.0),')
 Set-Content -Path $player -Value $playerText -NoNewline
 
 Write-Host ""
