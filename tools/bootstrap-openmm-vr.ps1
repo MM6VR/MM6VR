@@ -71,11 +71,18 @@ if (-not $playerText.Contains("XrTrackedView")) {
     $playerText = $playerText.Replace($playerImportMarker, $playerImports)
 }
 
-$oldCamera = 'Camera3d::default(),' + $nl + '            SpatialListener::new(4.0),'
-if (-not $playerText.Contains("XrTrackedView,")) {
-    if (-not $playerText.Contains($oldCamera)) { throw "Could not find OpenMM player camera components." }
-    $newCamera = 'Camera3d::default(),' + $nl + '            XrTrackedView,' + $nl + '            SpatialListener::new(4.0),'
-    $playerText = $playerText.Replace($oldCamera, $newCamera)
+$cameraPattern = 'Camera3d::default\(,\s*XrTrackedView,\s*SpatialListener::new\(4\.0\),'
+$cameraCount = [regex]::Matches($playerText, $cameraPattern).Count
+if ($cameraCount -eq 0) {
+    $oldCameraPattern = 'Camera3d::default\(,\s*SpatialListener::new\(4\.0\),'
+    $oldCameraCount = [regex]::Matches($playerText, $oldCameraPattern).Count
+    if ($oldCameraCount -ne 1) { throw "Expected exactly one player camera component sequence; found $oldCameraCount." }
+    $playerText = [regex]::Replace($playerText, $oldCameraPattern, ('Camera3d::default(),' + $nl + '            XrTrackedView,' + $nl + '            SpatialListener::new(4.0),'), 1)
+    Write-Host "Attached XrTrackedView to the player camera."
+} elseif ($cameraCount -eq 1) {
+    Write-Host "XrTrackedView is already attached to the player camera."
+} else {
+    throw "Found multiple XR player camera component sequences; refusing to guess."
 }
 Set-Content -Path $player -Value $playerText -NoNewline
 
