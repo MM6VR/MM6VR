@@ -1,0 +1,1153 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 16f13c3..c5ad95c 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -324,7 +324,7 @@ version = "0.38.0+1.3.281"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "0bb44936d800fea8f016d7f2311c6a4f97aebd5dc86f09906139ec848cf3a46f"
+ dependencies = [
+- "libloading",
++ "libloading 0.8.9",
+ ]
+ 
+ [[package]]
+@@ -1201,6 +1201,50 @@ version = "0.17.0-dev"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7ef8e4b7e61dfe7719bb03c884dc270cd46a82efb40f93e9933b990c5c190c59"
+ 
++[[package]]
++name = "bevy_mod_openxr"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "26876fae6f831e0f948368155a72d7c3929aa51d0b612211150cd44aaa322e69"
++dependencies = [
++ "android_system_properties",
++ "ash",
++ "bevy_app",
++ "bevy_camera",
++ "bevy_derive",
++ "bevy_ecs",
++ "bevy_log",
++ "bevy_math",
++ "bevy_mod_xr",
++ "bevy_platform",
++ "bevy_render",
++ "bevy_transform",
++ "jni 0.20.0",
++ "ndk-context",
++ "openxr",
++ "thiserror 2.0.18",
++ "wgpu",
++ "wgpu-hal",
++]
++
++[[package]]
++name = "bevy_mod_xr"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5bb642c8d8ef9e4ad5c15d6790764060ae3bf9dcf8bb4c639a7ea6fb3b1119d0"
++dependencies = [
++ "bevy_app",
++ "bevy_camera",
++ "bevy_color",
++ "bevy_derive",
++ "bevy_ecs",
++ "bevy_gizmos",
++ "bevy_log",
++ "bevy_math",
++ "bevy_render",
++ "bevy_transform",
++]
++
+ [[package]]
+ name = "bevy_pbr"
+ version = "0.18.1"
+@@ -1725,6 +1769,26 @@ dependencies = [
+  "winit",
+ ]
+ 
++[[package]]
++name = "bevy_xr_utils"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "999a09f4eb0732e067e206db329c8dd1d2e151c3d205f9bb26d9b4cc659dcac4"
++dependencies = [
++ "bevy_app",
++ "bevy_color",
++ "bevy_derive",
++ "bevy_ecs",
++ "bevy_gizmos",
++ "bevy_log",
++ "bevy_math",
++ "bevy_mod_openxr",
++ "bevy_mod_xr",
++ "bevy_transform",
++ "openxr",
++ "openxr_mndx_xdev_space",
++]
++
+ [[package]]
+ name = "bindgen"
+ version = "0.72.1"
+@@ -1987,7 +2051,7 @@ checksum = "0b023947811758c97c59bf9d1c188fd619ad4718dcaa767947df1cadb14f39f4"
+ dependencies = [
+  "glob",
+  "libc",
+- "libloading",
++ "libloading 0.8.9",
+ ]
+ 
+ [[package]]
+@@ -2039,6 +2103,15 @@ dependencies = [
+  "error-code",
+ ]
+ 
++[[package]]
++name = "cmake"
++version = "0.1.58"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c0f78a02292a74a88ac736019ab962ece0bc380e3f977bf72e376c5d78ff0678"
++dependencies = [
++ "cc",
++]
++
+ [[package]]
+ name = "codespan-reporting"
+ version = "0.12.0"
+@@ -2450,7 +2523,7 @@ version = "0.5.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ab8ecd87370524b461f8557c119c405552c396ed91fc0a8eec68679eab26f94a"
+ dependencies = [
+- "libloading",
++ "libloading 0.8.9",
+ ]
+ 
+ [[package]]
+@@ -3010,6 +3083,17 @@ dependencies = [
+  "windows 0.62.2",
+ ]
+ 
++[[package]]
++name = "gl_generator"
++version = "0.14.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1a95dfc23a2b4a9a2f5ab41d194f8bfda3cabec42af4e39f08c339eb2a0c124d"
++dependencies = [
++ "khronos_api",
++ "log",
++ "xml-rs",
++]
++
+ [[package]]
+ name = "glam"
+ version = "0.30.10"
+@@ -3029,6 +3113,27 @@ version = "0.3.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "0cc23270f6e1808e30a928bdc84dea0b9b4136a8bc82338574f23baf47bbd280"
+ 
++[[package]]
++name = "glow"
++version = "0.16.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c5e5ea60d70410161c8bf5da3fdfeaa1c72ed2c15f8bbb9d19fe3a4fad085f08"
++dependencies = [
++ "js-sys",
++ "slotmap",
++ "wasm-bindgen",
++ "web-sys",
++]
++
++[[package]]
++name = "glutin_wgl_sys"
++version = "0.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2c4ee00b289aba7a9e5306d57c2d05499b2e5dc427f84ac708bd2c090212cf3e"
++dependencies = [
++ "gl_generator",
++]
++
+ [[package]]
+ name = "gpu-alloc"
+ version = "0.6.0"
+@@ -3382,6 +3487,20 @@ dependencies = [
+  "syn",
+ ]
+ 
++[[package]]
++name = "jni"
++version = "0.20.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "039022cdf4d7b1cf548d31f60ae783138e5fd42013f6271049d7df7afadef96c"
++dependencies = [
++ "cesu8",
++ "combine",
++ "jni-sys 0.3.1",
++ "log",
++ "thiserror 1.0.69",
++ "walkdir",
++]
++
+ [[package]]
+ name = "jni"
+ version = "0.21.1"
+@@ -3478,6 +3597,23 @@ dependencies = [
+  "wasm-bindgen",
+ ]
+ 
++[[package]]
++name = "khronos-egl"
++version = "6.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6aae1df220ece3c0ada96b8153459b67eebe9ae9212258bb0134ae60416fdf76"
++dependencies = [
++ "libc",
++ "libloading 0.8.9",
++ "pkg-config",
++]
++
++[[package]]
++name = "khronos_api"
++version = "3.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
++
+ [[package]]
+ name = "ktx2"
+ version = "0.4.0"
+@@ -3542,6 +3678,16 @@ dependencies = [
+  "windows-link 0.2.1",
+ ]
+ 
++[[package]]
++name = "libloading"
++version = "0.9.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a1832accd5a4ca2795ace4d05d15c4039be15b62d3b950eff99746a990e3cc10"
++dependencies = [
++ "cfg-if",
++ "windows-link 0.2.1",
++]
++
+ [[package]]
+ name = "libm"
+ version = "0.2.16"
+@@ -3701,6 +3847,12 @@ dependencies = [
+  "simd-adler32",
+ ]
+ 
++[[package]]
++name = "mint"
++version = "0.5.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e53debba6bda7a793e5f99b8dacf19e626084f525f7829104ba9898f367d85ff"
++
+ [[package]]
+ name = "moxcms"
+ version = "0.8.1"
+@@ -4337,6 +4489,8 @@ dependencies = [
+  "bevy",
+  "bevy-inspector-egui",
+  "bevy_framepace",
++ "bevy_mod_openxr",
++ "bevy_xr_utils",
+  "chrono",
+  "clap",
+  "image",
+@@ -4365,6 +4519,38 @@ dependencies = [
+  "smk",
+ ]
+ 
++[[package]]
++name = "openxr"
++version = "0.21.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2c2f814a47d257c79c762bc64042859661b6aa2f57cfa1f0ad4d778f419aeb0e"
++dependencies = [
++ "libc",
++ "libloading 0.9.1",
++ "ndk-context",
++ "openxr-sys",
++]
++
++[[package]]
++name = "openxr-sys"
++version = "0.13.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4b8d66081de28c2fa40216182a37292fe38aeea20bc184612504d5e64daf5359"
++dependencies = [
++ "cmake",
++ "libc",
++ "mint",
++]
++
++[[package]]
++name = "openxr_mndx_xdev_space"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b1b0e85e7ff61dcce98c9e1981f9181bc935242cb3239bd6ec6cad83aa0c2897"
++dependencies = [
++ "openxr",
++]
++
+ [[package]]
+ name = "orbclient"
+ version = "0.3.53"
+@@ -6074,13 +6260,18 @@ dependencies = [
+  "cfg_aliases",
+  "document-features",
+  "hashbrown 0.16.1",
++ "js-sys",
+  "log",
+  "naga",
++ "parking_lot",
+  "portable-atomic",
+  "profiling",
+  "raw-window-handle",
+  "smallvec",
+  "static_assertions",
++ "wasm-bindgen",
++ "wasm-bindgen-futures",
++ "web-sys",
+  "wgpu-core",
+  "wgpu-hal",
+  "wgpu-types",
+@@ -6112,6 +6303,7 @@ dependencies = [
+  "smallvec",
+  "thiserror 2.0.18",
+  "wgpu-core-deps-apple",
++ "wgpu-core-deps-emscripten",
+  "wgpu-core-deps-windows-linux-android",
+  "wgpu-hal",
+  "wgpu-types",
+@@ -6126,6 +6318,15 @@ dependencies = [
+  "wgpu-hal",
+ ]
+ 
++[[package]]
++name = "wgpu-core-deps-emscripten"
++version = "27.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b06ac3444a95b0813ecfd81ddb2774b66220b264b3e2031152a4a29fda4da6b5"
++dependencies = [
++ "wgpu-hal",
++]
++
+ [[package]]
+ name = "wgpu-core-deps-windows-linux-android"
+ version = "27.0.0"
+@@ -6151,15 +6352,20 @@ dependencies = [
+  "cfg-if",
+  "cfg_aliases",
+  "core-graphics-types 0.2.0",
++ "glow",
++ "glutin_wgl_sys",
+  "gpu-alloc",
+  "gpu-allocator",
+  "gpu-descriptor",
+  "hashbrown 0.16.1",
++ "js-sys",
++ "khronos-egl",
+  "libc",
+- "libloading",
++ "libloading 0.8.9",
+  "log",
+  "metal",
+  "naga",
++ "ndk-sys 0.6.0+11769913",
+  "objc",
+  "once_cell",
+  "ordered-float",
+@@ -6172,6 +6378,8 @@ dependencies = [
+  "renderdoc-sys",
+  "smallvec",
+  "thiserror 2.0.18",
++ "wasm-bindgen",
++ "web-sys",
+  "wgpu-types",
+  "windows 0.58.0",
+  "windows-core 0.58.0",
+@@ -6908,7 +7116,7 @@ dependencies = [
+  "as-raw-xcb-connection",
+  "gethostname",
+  "libc",
+- "libloading",
++ "libloading 0.8.9",
+  "once_cell",
+  "rustix 1.1.4",
+  "x11rb-protocol",
+@@ -6945,6 +7153,12 @@ version = "0.2.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "b9cc00251562a284751c9973bace760d86c0276c471b4be569fe6b068ee97a56"
+ 
++[[package]]
++name = "xml-rs"
++version = "0.8.29"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
++
+ [[package]]
+ name = "y4m"
+ version = "0.8.0"
+diff --git a/Cargo.toml b/Cargo.toml
+index 2e2ebd6..c1a5d8e 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -18,9 +18,9 @@ opt-level = 3
+ opt-level = 3
+ strip = true
+ lto = "fat"
+-codegen-units = 1
++codegen-units = 16
+ panic = "abort"
+-incremental = false
++incremental = true
+ 
+ # Profiling: release-speed but with symbols intact for Tracy/flamegraph
+ [profile.profiling]
+@@ -37,3 +37,5 @@ type_complexity = "allow"              # Bevy query types get complex
+ [workspace.lints.rust]
+ dead_code = "warn"
+ unused_imports = "warn"
++
++
+diff --git a/openmm-data/src/assets/smk.rs b/openmm-data/src/assets/smk.rs
+index 07ac282..39b3921 100644
+--- a/openmm-data/src/assets/smk.rs
++++ b/openmm-data/src/assets/smk.rs
+@@ -63,8 +63,10 @@ pub struct SmkDecoder {
+     pub frame_count: u32,
+     /// Frames per second derived from the `usf` (microseconds per frame) field.
+     pub fps: f32,
+-    /// Active audio track and its properties, if any audio is present.
++    /// First active audio track, retained for API compatibility.
+     pub audio: Option<SmkAudioInfo>,
++    /// All active audio tracks. SMK files can contain separate music and voice tracks.
++    audio_tracks: Vec<SmkAudioInfo>,
+     started: bool,
+     done: bool,
+ }
+@@ -86,16 +88,20 @@ impl SmkDecoder {
+         let (width, height) = (video.width, video.height);
+ 
+         let ai = inner.info_audio();
+-        let audio = (0..7u8).find(|&t| ai.track_mask & (1 << t) != 0).map(|t| SmkAudioInfo {
+-            track: t,
+-            rate: ai.rate[t as usize],
+-            channels: ai.channels[t as usize],
+-            bitdepth: ai.bitdepth[t as usize],
+-        });
++        let audio_tracks: Vec<SmkAudioInfo> = (0..7u8)
++            .filter(|&t| ai.track_mask & (1 << t) != 0)
++            .map(|t| SmkAudioInfo {
++                track: t,
++                rate: ai.rate[t as usize],
++                channels: ai.channels[t as usize],
++                bitdepth: ai.bitdepth[t as usize],
++            })
++            .collect();
++        let audio = audio_tracks.first().copied();
+ 
+         inner.enable_video(true);
+         for t in 0..7u8 {
+-            inner.enable_audio(t, audio.is_some_and(|a| a.track == t));
++            inner.enable_audio(t, ai.track_mask & (1 << t) != 0);
+         }
+ 
+         Ok(Self {
+@@ -105,6 +111,7 @@ impl SmkDecoder {
+             frame_count,
+             fps,
+             audio,
++            audio_tracks,
+             started: false,
+             done: false,
+         })
+@@ -137,14 +144,25 @@ impl SmkDecoder {
+         }
+     }
+ 
+-    /// Return raw PCM bytes for the current frame's audio chunk.
+-    /// Returns an empty vec if no audio track is active or the chunk is empty.
++    /// Return the current frame's audio, mixing every compatible active SMK track.
++    /// This preserves separate music and narration tracks in the original video.
+     pub fn decode_current_audio(&self) -> Vec<u8> {
+-        let Some(info) = self.audio else { return Vec::new() };
+-        self.inner
+-            .audio_data(info.track)
+-            .map(|d| d.to_vec())
+-            .unwrap_or_default()
++        let Some(base) = self.audio else { return Vec::new() };
++        let tracks: Vec<&[u8]> = self
++            .audio_tracks
++            .iter()
++            .filter(|info| info.rate == base.rate && info.channels == base.channels && info.bitdepth == base.bitdepth)
++            .filter_map(|info| self.inner.audio_data(info.track))
++            .filter(|data| !data.is_empty())
++            .collect();
++
++        if tracks.is_empty() {
++            return Vec::new();
++        }
++        if tracks.len() == 1 {
++            return tracks[0].to_vec();
++        }
++        mix_pcm_tracks(&tracks, base.bitdepth)
+     }
+ 
+     fn decode_current_frame(&self) -> Vec<u8> {
+@@ -181,6 +199,64 @@ impl SmkDecoder {
+     }
+ }
+ 
++/// Mix compatible PCM tracks with equal gain, avoiding clipping where possible.
++/// SMK's 8-bit PCM is unsigned; wider PCM samples are signed little-endian.
++fn mix_pcm_tracks(tracks: &[&[u8]], bitdepth: u8) -> Vec<u8> {
++    let bytes_per_sample = (bitdepth / 8) as usize;
++    if bytes_per_sample == 0 || !matches!(bytes_per_sample, 1 | 2 | 3 | 4) {
++        return tracks[0].to_vec();
++    }
++
++    let sample_count = tracks.iter().map(|t| t.len() / bytes_per_sample).max().unwrap_or(0);
++    let mut output = vec![if bitdepth == 8 { 128 } else { 0 }; sample_count * bytes_per_sample];
++
++    for sample_index in 0..sample_count {
++        let offset = sample_index * bytes_per_sample;
++        let mut sum: i64 = 0;
++        let mut contributors = 0i64;
++
++        for track in tracks {
++            if offset + bytes_per_sample > track.len() {
++                continue;
++            }
++            let bytes = &track[offset..offset + bytes_per_sample];
++            let value = if bitdepth == 8 {
++                bytes[0] as i64 - 128
++            } else {
++                let mut raw = 0i64;
++                for (i, byte) in bytes.iter().enumerate() {
++                    raw |= (*byte as i64) << (i * 8);
++                }
++                let bits = bytes_per_sample * 8;
++                if raw & (1i64 << (bits - 1)) != 0 {
++                    raw - (1i64 << bits)
++                } else {
++                    raw
++                }
++            };
++            sum += value;
++            contributors += 1;
++        }
++
++        if contributors == 0 {
++            continue;
++        }
++        let mixed = sum / contributors;
++        if bitdepth == 8 {
++            output[offset] = (mixed + 128).clamp(0, 255) as u8;
++        } else {
++            let bits = bytes_per_sample * 8;
++            let min_value = -(1i64 << (bits - 1));
++            let max_value = (1i64 << (bits - 1)) - 1;
++            let raw = mixed.clamp(min_value, max_value) as u64;
++            for i in 0..bytes_per_sample {
++                output[offset + i] = (raw >> (i * 8)) as u8;
++            }
++        }
++    }
++    output
++}
++
+ /// Build a minimal RIFF/WAV from raw PCM bytes.
+ fn build_wav(pcm: &[u8], channels: u8, sample_rate: u32, bitdepth: u8) -> Vec<u8> {
+     let data_len = pcm.len() as u32;
+diff --git a/openmm/Cargo.toml b/openmm/Cargo.toml
+index 32b7802..021633a 100644
+--- a/openmm/Cargo.toml
++++ b/openmm/Cargo.toml
+@@ -39,6 +39,8 @@ bevy = { version = "0.18.1", default-features = false, features = [
+ ] }
+ bevy-inspector-egui = "0.36"
+ bevy_framepace = "0.21"
++bevy_mod_openxr = "0.5.0"
++bevy_xr_utils = "0.5.0"
+ random_color = "1.1.0"
+ serde = { version = "1", features = ["derive"] }
+ serde_json = "1"
+diff --git a/openmm/assets/screens/3dologo.ron b/openmm/assets/screens/3dologo.ron
+index 6641b16..639f6a3 100644
+--- a/openmm/assets/screens/3dologo.ron
++++ b/openmm/assets/screens/3dologo.ron
+@@ -1,10 +1,5 @@
+ (
+     id: "3dologo",
+-    on_load: [
+-        "Compare(\"config(skip_logo)\")",
+-        "LoadScreen(\"menu\")",
+-        "End()",
+-    ],
+     elements: [
+         Video((
+             id: "vid_3dologo",
+@@ -12,7 +7,7 @@
+             size: (640.0, 480.0),
+             z: 1,
+             video: "3dologo",
+-            skippable: true,
++            skippable: false,
+             on_end: [
+                 "LoadScreen(\"jvc\")",
+             ],
+diff --git a/openmm/assets/screens/jvc.ron b/openmm/assets/screens/jvc.ron
+index a98935c..4b8d2ac 100644
+--- a/openmm/assets/screens/jvc.ron
++++ b/openmm/assets/screens/jvc.ron
+@@ -7,10 +7,9 @@
+             size: (640.0, 480.0),
+             z: 1,
+             video: "jvc",
+-            skippable: true,
++            skippable: false,
+             on_end: [
+-                "SaveConfig(\"skip_intro\",\"true\")",
+-                "LoadScreen(\"menu\")",
++                "LoadScreen(\"mm6Intro\")",
+             ],
+         )),
+     ],
+diff --git a/openmm/assets/screens/mm6Intro.ron b/openmm/assets/screens/mm6Intro.ron
+index ff0733b..c1faee8 100644
+--- a/openmm/assets/screens/mm6Intro.ron
++++ b/openmm/assets/screens/mm6Intro.ron
+@@ -8,9 +8,9 @@
+             z: 1,
+             video: "MM6Intro",
+             skippable: true,
+-            on_end: [
+-                "LoadScreen(\"loading\")",
+-            ],
++on_end: [
++    "LoadScreen(\"menu\")",
++],
+         )),
+     ],
+ )
+\ No newline at end of file
+diff --git a/openmm/src/game/mod.rs b/openmm/src/game/mod.rs
+index ec78948..6cced88 100644
+--- a/openmm/src/game/mod.rs
++++ b/openmm/src/game/mod.rs
+@@ -1,4 +1,5 @@
+ use bevy::prelude::*;
++use bevy_mod_openxr::openxr_session_available;
+ 
+ pub(crate) mod actors;
+ pub(crate) mod controls;
+@@ -97,7 +98,9 @@ impl Plugin for UiPlugin {
+             // Viewport clipping — keeps the 3D camera inside the HUD frame.
+             .add_systems(
+                 Update,
+-                rendering::viewport::update_viewport.run_if(in_state(crate::GameState::Game)),
++                rendering::viewport::update_viewport
++                    .run_if(in_state(crate::GameState::Game))
++                    .run_if(bevy::ecs::schedule::common_conditions::not(openxr_session_available)),
+             );
+     }
+ }
+diff --git a/openmm/src/game/player/mod.rs b/openmm/src/game/player/mod.rs
+index 3ed24bc..9ce7fae 100644
+--- a/openmm/src/game/player/mod.rs
++++ b/openmm/src/game/player/mod.rs
+@@ -6,6 +6,7 @@ pub(crate) mod physics;
+ use bevy::camera::visibility::RenderLayers;
+ use bevy::prelude::*;
+ use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
++use bevy_xr_utils::tracking_utils::XrTrackedView;
+ 
+ use openmm_data::odm::{ODM_PLAY_SIZE, ODM_TILE_SCALE};
+ 
+@@ -321,6 +322,7 @@ fn spawn_player(
+             PlayerCamera,
+             RenderLayers::from_layers(&[0, crate::screens::debug::DEBUG_GIZMO_RENDER_LAYER]),
+             Camera3d::default(),
++            XrTrackedView,
+             SpatialListener::new(4.0),
+             crate::game::rendering::engine::camera_msaa(&cfg),
+             Transform::from_rotation(Quat::from_rotation_x(10.0_f32.to_radians())),
+diff --git a/openmm/src/game/rendering/engine.rs b/openmm/src/game/rendering/engine.rs
+index 6342916..9037b03 100644
+--- a/openmm/src/game/rendering/engine.rs
++++ b/openmm/src/game/rendering/engine.rs
+@@ -2,6 +2,8 @@ use bevy::log::LogPlugin;
+ use bevy::prelude::*;
+ use bevy::window::{PresentMode, Window, WindowMode, WindowResolution};
+ use bevy_framepace::{FramepacePlugin, FramepaceSettings, FrametimeLimit, Limiter};
++use bevy_mod_openxr::add_xr_plugins;
++use bevy_xr_utils::tracking_utils::TrackingUtilitiesPlugin;
+ use std::time::Duration;
+ 
+ use crate::APP_NAME;
+@@ -81,7 +83,9 @@ impl Plugin for EngineConfigPlugin {
+         // Format: "warn,openmm=info,lod=info"
+         let level = log_level(&cfg);
+         let level_str = log_level_name(level);
+-        let log_filter = format!("warn,openmm={level_str},lod={level_str}");
++        let log_filter = format!(
++            "warn,openmm={level_str},lod={level_str},bevy_mod_openxr=info,bevy_mod_xr=info,bevy_xr_utils=info,openxr=info"
++        );
+ 
+         let plugins = DefaultPlugins
+             .set(WindowPlugin {
+@@ -110,7 +114,8 @@ impl Plugin for EngineConfigPlugin {
+             limiter: limiter_from_cap(cfg.fps_cap),
+         };
+ 
+-        app.add_plugins(plugins)
++        app.add_plugins(add_xr_plugins(plugins))
++            .add_plugins(TrackingUtilitiesPlugin)
+             .add_plugins(FramepacePlugin)
+             .insert_resource(initial_framepace);
+ 
+diff --git a/openmm/src/screens/runtime.rs b/openmm/src/screens/runtime.rs
+index 55de4d9..cbdcbc7 100644
+--- a/openmm/src/screens/runtime.rs
++++ b/openmm/src/screens/runtime.rs
+@@ -6,9 +6,19 @@
+ //! - `HideScreen("x")` — removes a specific screen layer
+ 
+ use std::collections::HashMap;
+-
++use bevy_xr_utils::actions::{
++    ActionType,
++    ActiveSet,
++    XRUtilsAction,
++    XRUtilsActionSet,
++    XRUtilsActionState,
++    XRUtilsActionSystems,
++    XRUtilsActionsPlugin,
++    XRUtilsBinding,
++};
+ use bevy::ecs::message::Message;
+ use bevy::prelude::*;
++use bevy_mod_openxr::openxr_session_available;
+ use openmm_data::assets::SmkDecoder;
+ 
+ use super::Screen;
+@@ -23,29 +33,45 @@ impl Plugin for ScreenRuntimePlugin {
+             click_flash_tick, hover_actions, hover_animate_tick, pixel_perfect_focus, process_pending_actions,
+             screen_click, screen_hover, screen_keys, text_hover,
+         };
+-        use super::setup::{game_screen_setup, loading_screen_setup, menu_screen_setup, screen_teardown};
+-        use super::video::video_tick;
++        use super::setup::{
++            ensure_vr_menu_camera, game_screen_setup, loading_screen_setup,
++            menu_intro_setup, menu_screen_setup, screen_teardown,
++        };
++        use super::video::{
++            reset_vr_video_anchor, spawn_vr_video_planes, sync_vr_video_planes, video_tick,
++            VrVideoAnchor,
++        };
+ 
+         let screen_states = in_state(GameState::Menu)
+             .or(in_state(GameState::Game))
+             .or(in_state(GameState::Loading));
+ 
+-        app.add_plugins(super::bindings::BindingsPlugin)
++            app.add_plugins(super::bindings::BindingsPlugin)
++            .add_plugins(XRUtilsActionsPlugin)
+             .add_message::<ScreenActions>()
+             .add_message::<ScreenActionEvent>()
++            .init_resource::<VrVideoAnchor>()
+             .init_resource::<ScreenLayers>()
+             .init_resource::<ScreenUiHovered>()
+             .init_resource::<crate::game::save::slots::SaveManager>()
+             .init_resource::<crate::screens::PropertyRegistry>()
+             // Menu state: load "menu" screen.
+             .add_systems(OnEnter(GameState::Menu), menu_screen_setup)
+-            .add_systems(OnExit(GameState::Menu), screen_teardown)
++            .add_systems(OnExit(GameState::Menu), (screen_teardown, reset_vr_video_anchor).chain())
+             // Loading state: load "loading" screen.
+             .add_systems(OnEnter(GameState::Loading), loading_screen_setup)
+             .add_systems(OnExit(GameState::Loading), screen_teardown)
+             // Game state: load "ingame" screen as HUD overlay (no extra camera).
+             .add_systems(OnEnter(GameState::Game), game_screen_setup)
+             .add_systems(OnExit(GameState::Game), screen_teardown)
++                        // Create the tracked VR menu camera once OpenXR is available.
++            .add_systems(
++                Update,
++                (ensure_vr_menu_camera, menu_intro_setup)
++                    .chain()
++                    .run_if(in_state(GameState::Menu))
++                    .run_if(openxr_session_available),
++            )
+             // Interaction and text systems run in Menu, Loading, and Game states.
+             .add_systems(Update, pixel_perfect_focus.run_if(screen_states.clone()))
+             .add_systems(Update, screen_hover.run_if(screen_states.clone()))
+@@ -53,7 +79,12 @@ impl Plugin for ScreenRuntimePlugin {
+             .add_systems(Update, hover_animate_tick.run_if(screen_states.clone()))
+             .add_systems(Update, screen_click.after(screen_hover).run_if(screen_states.clone()))
+             .add_systems(Update, screen_keys.run_if(screen_states.clone()))
+-            .add_systems(Update, video_tick.run_if(screen_states.clone()))
++            .add_systems(
++                Update,
++                (video_tick, spawn_vr_video_planes, sync_vr_video_planes)
++                    .chain()
++                    .run_if(screen_states.clone()),
++            )
+             .add_systems(
+                 Update,
+                 crate::game::ui::party_creation::update_party_creation_registry.run_if(screen_states.clone()),
+@@ -78,6 +109,54 @@ impl Plugin for ScreenRuntimePlugin {
+             )
+             .add_systems(Update, update_screen_crosshair.run_if(screen_states.clone()))
+             .add_systems(Update, text_hover.run_if(screen_states));
++            app.add_systems(
++                Startup,
++                create_vr_menu_trigger.before(XRUtilsActionSystems::CreateEvents),
++            );
++            
++            app.add_systems(Update, detect_vr_menu_trigger);
++    }
++}
++#[derive(Component)]
++struct VrMenuTriggerAction;
++
++fn create_vr_menu_trigger(mut commands: Commands) {
++    let set = commands.spawn((
++        XRUtilsActionSet {
++            name: "mm6_vr_menu".into(),
++            pretty_name: "MM6 VR Menu".into(),
++            priority: 0,
++        },
++        ActiveSet,
++    )).id();
++
++    let action = commands.spawn((
++        XRUtilsAction {
++            action_name: "menu_select".into(),
++            localized_name: "Menu Select".into(),
++            action_type: ActionType::Bool,
++        },
++        VrMenuTriggerAction,
++    )).id();
++
++    let binding = commands.spawn(XRUtilsBinding {
++        profile: "/interaction_profiles/valve/index_controller".into(),
++        binding: "/user/hand/right/input/trigger/click".into(),
++    }).id();
++
++    commands.entity(action).add_child(binding);
++    commands.entity(set).add_child(action);
++}
++
++fn detect_vr_menu_trigger(
++    actions: Query<&XRUtilsActionState, With<VrMenuTriggerAction>>,
++) {
++    for state in &actions {
++        if let XRUtilsActionState::Bool(state) = state {
++            if state.current_state && state.changed_since_last_sync {
++                info!("MM6 VR menu: right trigger pressed");
++            }
++        }
+     }
+ }
+ // ── Components & resources ──────────────────────────────────────────────────
+diff --git a/openmm/src/screens/setup.rs b/openmm/src/screens/setup.rs
+index 78ea746..8b19c99 100644
+--- a/openmm/src/screens/setup.rs
++++ b/openmm/src/screens/setup.rs
+@@ -14,9 +14,48 @@ use crate::system::config::GameConfig;
+ 
+ use super::elements::{spawn_runtime_element, spawn_screen_crosshair, spawn_screen_music};
+ 
+-/// Menu state: spawn Camera2d + load "menu" screen.
+-pub(super) fn menu_screen_setup(
++/// Marks the tracked camera used by the VR menu and loading screens.
++#[derive(Component)]
++pub(crate) struct VrMenuCamera;
++
++/// Creates the tracked VR menu camera.
++/// Runs only while an OpenXR session is available.
++pub(super) fn ensure_vr_menu_camera(mut commands: Commands, cameras: Query<(), With<VrMenuCamera>>) {
++    if !cameras.is_empty() {
++        return;
++    }
++
++    // Keep the headset-tracked camera, but do not spawn the temporary
++    // placeholder hall or its four menu plinths.
++    commands.spawn((
++        Camera3d::default(),
++        bevy_xr_utils::tracking_utils::XrTrackedView,
++        VrMenuCamera,
++        ScreenLayer("__camera__".into()),
++    ));
++
++    info!("VR menu camera spawned");
++}
++/// Menu state: create the desktop UI camera.
++/// The original intro is started separately after OpenXR is available.
++pub(super) fn menu_screen_setup(mut commands: Commands) {
++    commands.spawn((
++        Camera2d,
++        Camera {
++            order: 1,
++            clear_color: ClearColorConfig::None,
++            ..default()
++        },
++        bevy::ui::IsDefaultUiCamera,
++        ScreenLayer("__camera__".into()),
++    ));
++}
++
++/// Start the original intro sequence only after the VR camera exists.
++
++pub(super) fn menu_intro_setup(
+     mut commands: Commands,
++    cameras: Query<(), With<VrMenuCamera>>,
+     cfg: Res<GameConfig>,
+     game_assets: Res<GameAssets>,
+     mut ui_assets: ResMut<UiAssets>,
+@@ -25,8 +64,26 @@ pub(super) fn menu_screen_setup(
+     mut layers: ResMut<ScreenLayers>,
+     mut cursor_query: Query<&mut CursorOptions, With<PrimaryWindow>>,
+     mut actions: Option<MessageWriter<ScreenActions>>,
++    time: Res<Time>,
++    mut startup_wait: Local<f32>,
++    mut intro_started: Local<bool>,
+ ) {
+-    commands.spawn((Camera2d, ScreenLayer("__camera__".into())));
++    // Wait until the VR camera exists.
++    if cameras.is_empty() || *intro_started {
++        return;
++    }
++
++    // Give SteamVR time to make the headset visible and focused.
++    *startup_wait += time.delta_secs();
++    if *startup_wait < 5.0 {
++        return;
++    }
++
++    // Mark the intro as started permanently for this application run.
++    // Do not restart it when the sequence advances from 3DO to JVC.
++    *intro_started = true;
++
++    info!("VR startup ready: starting original Might & Magic VI intro");
+ 
+     show_screen(
+         "3dologo",
+@@ -42,6 +99,7 @@ pub(super) fn menu_screen_setup(
+     );
+ }
+ 
++
+ /// Loading state: spawn Camera2d + load "loading" screen.
+ pub(super) fn loading_screen_setup(
+     mut commands: Commands,
+@@ -54,7 +112,15 @@ pub(super) fn loading_screen_setup(
+     mut cursor_query: Query<&mut CursorOptions, With<PrimaryWindow>>,
+     mut actions: Option<MessageWriter<ScreenActions>>,
+ ) {
+-    commands.spawn((Camera2d, ScreenLayer("__camera__".into())));
++    commands.spawn((
++        Camera2d,
++        Camera {
++            order: 1,
++            clear_color: ClearColorConfig::None,
++            ..default()
++        },
++        ScreenLayer("__camera__".into()),
++    ));
+ 
+     show_screen(
+         "loading",
+diff --git a/openmm/src/screens/video.rs b/openmm/src/screens/video.rs
+index ed31c29..7e34c43 100644
+--- a/openmm/src/screens/video.rs
++++ b/openmm/src/screens/video.rs
+@@ -3,10 +3,11 @@
+ use bevy::asset::RenderAssetUsages;
+ use bevy::ecs::message::MessageWriter;
+ use bevy::prelude::*;
+-use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
++use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat, TextureUsages};
+ use openmm_data::assets::SmkDecoder;
+ 
+ use super::runtime::{InlineVideo, ScreenActions, ScreenLayer};
++use super::setup::VrMenuCamera;
+ use super::{REF_H, REF_W, VideoElement};
+ use crate::assets::GameAssets;
+ use crate::game::optional::OptionalWrite;
+@@ -73,6 +74,8 @@ pub(super) fn spawn_video_element(
+         TextureFormat::Rgba8UnormSrgb,
+         RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
+     );
++    image.texture_descriptor.usage =
++        TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST | TextureUsages::RENDER_ATTACHMENT;
+     if let Some(rgba) = decoder.next_frame() {
+         image.data = Some(rgba);
+     }
+@@ -128,12 +131,137 @@ pub(super) fn spawn_video_element(
+     );
+ }
+ 
++/// One world-space anchor shared by every intro video in the current menu visit.
++/// This prevents sequential videos from appearing at different places when the
++/// player turns their head between clips.
++#[derive(Resource, Default)]
++pub(super) struct VrVideoAnchor(Option<Transform>);
++
++/// Clear the anchor when leaving the menu so the next visit captures a fresh pose.
++pub(super) fn reset_vr_video_anchor(mut anchor: ResMut<VrVideoAnchor>) {
++    anchor.0 = None;
++}
++
++/// Marks the desktop video entity after its matching VR surface has been spawned.
++#[derive(Component)]
++pub(super) struct VrVideoPlaneSpawned;
++
++/// Links a headset-mounted video surface to its source UI/video entity.
++#[derive(Component)]
++pub(super) struct VrVideoPlane {
++    source: Entity,
++}
++
++/// Create a world-space copy of each inline video at the headset's current
++/// viewing direction. The plane is deliberately not parented to the camera:
++/// after spawning, it remains fixed while the player looks around.
++///
++/// The original ImageNode is deliberately retained for desktop playback. Both
++/// render paths use the same Image asset, so video_tick updates both at once.
++pub(super) fn spawn_vr_video_planes(
++    mut commands: Commands,
++    mut meshes: ResMut<Assets<Mesh>>,
++    mut materials: ResMut<Assets<StandardMaterial>>,
++    cameras: Query<&GlobalTransform, With<VrMenuCamera>>,
++    mut anchor: ResMut<VrVideoAnchor>,
++    videos: Query<(Entity, &InlineVideo, &Visibility), Without<VrVideoPlaneSpawned>>,
++) {
++    let Ok(camera_transform) = cameras.single() else {
++        // The OpenXR tracked view may be created a frame after the menu screen.
++        // Leave videos unmarked so they can be picked up on the next update.
++        return;
++    };
++
++    // Capture the first camera pose once per menu visit. Every later video
++    // reuses this same world-space anchor, even if the player turns between
++    // clips. The planes are not parented to the camera, so head movement does
++    // not move or rotate them.
++    let camera_pose = anchor
++        .0
++        .get_or_insert_with(|| camera_transform.compute_transform())
++        .clone();
++    // XrTrackedView in this menu setup can be rooted at floor level. Lift the
++    // shared anchor by a standing eye-height offset in world-up (Y), then place
++    // the screen two metres forward. This keeps the video upright even if the
++    // player is looking up or down when the first clip starts.
++    const VR_INTRO_EYE_HEIGHT_OFFSET: f32 = 0.9;
++    let video_position = camera_pose.translation
++        + Vec3::Y * VR_INTRO_EYE_HEIGHT_OFFSET
++        + camera_pose.rotation * Vec3::new(0.0, 0.0, -2.0);
++    let video_rotation = camera_pose.rotation;
++
++    for (source, video, source_visibility) in &videos {
++        let width = 2.0_f32;
++        let aspect = video.decoder.width as f32 / video.decoder.height.max(1) as f32;
++        let height = width / aspect.max(0.01);
++
++        let mesh = meshes.add(Rectangle::new(width, height));
++        let material = materials.add(StandardMaterial {
++            base_color: Color::WHITE,
++            base_color_texture: Some(video.image_handle.clone()),
++            unlit: true,
++            cull_mode: None,
++            ..default()
++        });
++
++        commands.entity(source).insert(VrVideoPlaneSpawned);
++        commands.spawn((
++            Mesh3d(mesh),
++            MeshMaterial3d(material),
++            Transform {
++                translation: video_position,
++                rotation: video_rotation,
++                ..default()
++            },
++            source_visibility.clone(),
++            VrVideoPlane { source },
++        ));
++    }
++}
++
++/// Mirror hidden/visible state from the original UI element and remove the
++/// headset surface when its source video finishes or its screen is closed.
++pub(super) fn sync_vr_video_planes(
++    mut commands: Commands,
++    sources: Query<&Visibility, (With<InlineVideo>, Without<VrVideoPlane>)>,
++    mut planes: Query<(Entity, &VrVideoPlane, &mut Visibility), (Without<InlineVideo>, With<VrVideoPlane>)>,
++) {
++    for (entity, plane, mut visibility) in &mut planes {
++        if let Ok(source_visibility) = sources.get(plane.source) {
++            visibility.clone_from(source_visibility);
++        } else {
++            commands.entity(entity).despawn();
++        }
++    }
++}
++
++/// Mark the material that samples a video's image as modified.
++///
++/// Bevy versions used by OpenMM do not always propagate a changed Image asset
++/// to an existing StandardMaterial that references it. Re-marking the
++/// material makes the renderer refresh the texture binding for the VR plane.
++fn mark_vr_video_materials_changed(
++    source: Entity,
++    vr_planes: &Query<(&VrVideoPlane, &MeshMaterial3d<StandardMaterial>)>,
++    materials: &mut Assets<StandardMaterial>,
++) {
++    for (plane, material) in vr_planes.iter() {
++        if plane.source == source {
++            // `get_mut` emits AssetEvent::Modified, which forces the material
++            // to be extracted again by Bevy's render asset pipeline.
++            let _ = materials.get_mut(&material.0);
++        }
++    }
++}
++
+ /// Advance inline video frames and dispatch on_end actions.
+ pub(super) fn video_tick(
+     mut commands: Commands,
+     time: Res<Time>,
+     mut query: Query<(Entity, &mut InlineVideo)>,
+     mut images: ResMut<Assets<Image>>,
++    vr_planes: Query<(&VrVideoPlane, &MeshMaterial3d<StandardMaterial>)>,
++    mut materials: ResMut<Assets<StandardMaterial>>,
+     keys: Res<ButtonInput<KeyCode>>,
+     mut actions: Option<MessageWriter<ScreenActions>>,
+ ) {
+@@ -165,8 +293,14 @@ pub(super) fn video_tick(
+ 
+             match vid.decoder.next_frame() {
+                 Some(rgba) => {
+-                    if let Some(img) = images.get_mut(&vid.image_handle) {
++                    let image_updated = if let Some(img) = images.get_mut(&vid.image_handle) {
+                         img.data = Some(rgba);
++                        true
++                    } else {
++                        false
++                    };
++                    if image_updated {
++                        mark_vr_video_materials_changed(entity, &vr_planes, &mut materials);
+                     }
+                 }
+                 None => {
+@@ -180,6 +314,11 @@ pub(super) fn video_tick(
+                                     && let Some(img) = images.get_mut(&vid.image_handle)
+                                 {
+                                     img.data = Some(rgba);
++                                    mark_vr_video_materials_changed(
++                                        entity,
++                                        &vr_planes,
++                                        &mut materials,
++                                    );
+                                 }
+                                 vid.decoder = new_dec;
+                                 // Note: we keep the remaining frame_timer to preserve timing alignment.
