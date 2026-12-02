@@ -71,10 +71,10 @@ if (-not $playerText.Contains("XrTrackedView")) {
     $playerText = $playerText.Replace($playerImportMarker, $playerImports)
 }
 
-$cameraPattern = 'Camera3d::default\(,\s*XrTrackedView,\s*SpatialListener::new\(4\.0\),'
+$cameraPattern = 'Camera3d::default\(\),\s*XrTrackedView,\s*SpatialListener::new\(4\.0\),'
 $cameraCount = [regex]::Matches($playerText, $cameraPattern).Count
 if ($cameraCount -eq 0) {
-    $oldCameraPattern = 'Camera3d::default\(,\s*SpatialListener::new\(4\.0\),'
+    $oldCameraPattern = 'Camera3d::default\(\),\s*SpatialListener::new\(4\.0\),'
     $oldCameraCount = [regex]::Matches($playerText, $oldCameraPattern).Count
     if ($oldCameraCount -ne 1) { throw "Expected exactly one player camera component sequence; found $oldCameraCount." }
     $playerText = [regex]::Replace($playerText, $oldCameraPattern, ('Camera3d::default(),' + $nl + '            XrTrackedView,' + $nl + '            SpatialListener::new(4.0),'), 1)
