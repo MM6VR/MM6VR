@@ -1,0 +1,454 @@
+//! Screen lifecycle: setup, teardown, show/hide/load, and preloading.
+
+use bevy::ecs::message::MessageWriter;
+use bevy::prelude::*;
+use bevy::window::{CursorOptions, PrimaryWindow};
+
+use super::runtime::{ScreenActions, ScreenLayer, ScreenLayers};
+use super::ui_assets::UiAssets;
+use super::{Screen, ScreenElement, ScreenKind, load_screen};
+use crate::assets::GameAssets;
+use crate::game::optional::OptionalWrite;
+use crate::game::ui;
+use crate::system::config::GameConfig;
+
+use super::elements::{spawn_runtime_element, spawn_screen_crosshair, spawn_screen_music};
+
+/// Marks the tracked camera used by the VR menu and loading screens.
+#[derive(Component)]
+pub(crate) struct VrMenuCamera;
+
+/// Creates the tracked VR camera and a simple 3D menu hall.
+/// Runs only while an OpenXR session is available.
+pub(super) fn ensure_vr_menu_camera(
+    mut commands: Commands,
+    cameras: Query<(), With<VrMenuCamera>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    if !cameras.is_empty() {
+        return;
+    }
+
+    let world_layer = ScreenLayer("__vr_menu_world__".into());
+
+    // This camera follows the headset through XrTrackedView.
+commands.spawn((
+    Camera3d::default(),
+    bevy_xr_utils::tracking_utils::XrTrackedView,
+    VrMenuCamera,
+    ScreenLayer("__camera__".into()),
+));
+    let floor_mesh = meshes.add(Cuboid::new(16.0, 0.2, 14.0));
+    let wall_mesh = meshes.add(Cuboid::new(16.0, 7.0, 0.3));
+    let pedestal_mesh = meshes.add(Cuboid::new(1.5, 1.1, 1.0));
+    let panel_mesh = meshes.add(Cuboid::new(1.25, 0.12, 0.12));
+
+    let floor_mat = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.16, 0.13, 0.11),
+        ..default()
+    });
+    let wall_mat = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.10, 0.12, 0.19),
+        ..default()
+    });
+    let stone_mat = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.32, 0.29, 0.26),
+        ..default()
+    });
+
+    // Hall floor and rear wall, positioned in front of the starting view.
+    commands.spawn((
+        Mesh3d(floor_mesh),
+        MeshMaterial3d(floor_mat),
+        Transform::from_xyz(0.0, -0.2, -4.0),
+        world_layer.clone(),
+    ));
+
+    commands.spawn((
+        Mesh3d(wall_mesh),
+        MeshMaterial3d(wall_mat),
+        Transform::from_xyz(0.0, 3.0, -9.0),
+        world_layer.clone(),
+    ));
+
+    // Four raised menu plinths. Controller interaction will be added next.
+    let button_colors = [
+        Color::srgb(0.12, 0.55, 0.28),
+        Color::srgb(0.16, 0.35, 0.75),
+        Color::srgb(0.55, 0.25, 0.72),
+        Color::srgb(0.72, 0.20, 0.12),
+    ];
+
+    let xs = [-3.0, -1.0, 1.0, 3.0];
+
+    for (x, color) in xs.into_iter().zip(button_colors) {
+        let button_mat = materials.add(StandardMaterial {
+            base_color: color,
+            ..default()
+        });
+
+        commands.spawn((
+            Mesh3d(pedestal_mesh.clone()),
+            MeshMaterial3d(stone_mat.clone()),
+            Transform::from_xyz(x, 0.55, -3.5),
+            world_layer.clone(),
+        ));
+
+        commands.spawn((
+            Mesh3d(panel_mesh.clone()),
+            MeshMaterial3d(button_mat),
+            Transform::from_xyz(x, 1.18, -3.5),
+            world_layer.clone(),
+        ));
+    }
+
+    // Soft lighting for the hall.
+    commands.spawn((
+        PointLight {
+            intensity: 2500.0,
+            range: 18.0,
+            shadows_enabled: true,
+            ..default()
+        },
+        Transform::from_xyz(0.0, 4.5, -3.5),
+        world_layer,
+    ));
+
+    info!("VR menu camera and 3D hall spawned");
+}
+
+/// Menu state: spawn Camera2d + load "menu" screen.
+pub(super) fn menu_screen_setup(
+    mut commands: Commands,
+    cfg: Res<GameConfig>,
+    game_assets: Res<GameAssets>,
+    mut ui_assets: ResMut<UiAssets>,
+    mut images: ResMut<Assets<Image>>,
+    mut audio_sources: ResMut<Assets<AudioSource>>,
+    mut layers: ResMut<ScreenLayers>,
+    mut cursor_query: Query<&mut CursorOptions, With<PrimaryWindow>>,
+    mut actions: Option<MessageWriter<ScreenActions>>,
+) {
+    commands.spawn((
+        Camera2d,
+        Camera {
+            order: 1,
+            clear_color: ClearColorConfig::None,
+            ..default()
+        },
+        ScreenLayer("__camera__".into()),
+    ));
+
+    show_screen(
+        "3dologo",
+        &mut commands,
+        &mut layers,
+        &mut ui_assets,
+        &game_assets,
+        &mut images,
+        &mut audio_sources,
+        &cfg,
+        &mut cursor_query,
+        &mut actions,
+    );
+}
+
+/// Loading state: spawn Camera2d + load "loading" screen.
+pub(super) fn loading_screen_setup(
+    mut commands: Commands,
+    cfg: Res<GameConfig>,
+    game_assets: Res<GameAssets>,
+    mut ui_assets: ResMut<UiAssets>,
+    mut images: ResMut<Assets<Image>>,
+    mut audio_sources: ResMut<Assets<AudioSource>>,
+    mut layers: ResMut<ScreenLayers>,
+    mut cursor_query: Query<&mut CursorOptions, With<PrimaryWindow>>,
+    mut actions: Option<MessageWriter<ScreenActions>>,
+) {
+    commands.spawn((
+        Camera2d,
+        Camera {
+            order: 1,
+            clear_color: ClearColorConfig::None,
+            ..default()
+        },
+        ScreenLayer("__camera__".into()),
+    ));
+
+    show_screen(
+        "loading",
+        &mut commands,
+        &mut layers,
+        &mut ui_assets,
+        &game_assets,
+        &mut images,
+        &mut audio_sources,
+        &cfg,
+        &mut cursor_query,
+        &mut actions,
+    );
+}
+
+/// Game state: spawn UI camera + load "ingame" screen as HUD overlay.
+pub(super) fn game_screen_setup(
+    mut commands: Commands,
+    cfg: Res<GameConfig>,
+    game_assets: Res<GameAssets>,
+    mut ui_assets: ResMut<UiAssets>,
+    mut images: ResMut<Assets<Image>>,
+    mut audio_sources: ResMut<Assets<AudioSource>>,
+    mut layers: ResMut<ScreenLayers>,
+    mut cursor_query: Query<&mut CursorOptions, With<PrimaryWindow>>,
+    mut actions: Option<MessageWriter<ScreenActions>>,
+) {
+    // UI camera renders on top of the 3D scene (order=1, no clear).
+    commands.spawn((
+        Camera2d,
+        Camera {
+            order: 1,
+            clear_color: ClearColorConfig::None,
+            ..default()
+        },
+        bevy::ui::IsDefaultUiCamera,
+        ScreenLayer("__camera__".into()),
+    ));
+
+    show_screen(
+        "ingame",
+        &mut commands,
+        &mut layers,
+        &mut ui_assets,
+        &game_assets,
+        &mut images,
+        &mut audio_sources,
+        &cfg,
+        &mut cursor_query,
+        &mut actions,
+    );
+}
+
+pub(super) fn screen_teardown(
+    mut commands: Commands,
+    entities: Query<Entity, With<ScreenLayer>>,
+    mut layers: ResMut<ScreenLayers>,
+) {
+    for entity in &entities {
+        commands.entity(entity).despawn();
+    }
+    layers.screens.clear();
+    layers.order.clear();
+}
+
+// ── Show / Hide / Load ──────────────────────────────────────────────────────
+
+pub(super) fn show_screen(
+    screen_id: &str,
+    commands: &mut Commands,
+    layers: &mut ScreenLayers,
+    ui_assets: &mut UiAssets,
+    game_assets: &GameAssets,
+    images: &mut Assets<Image>,
+    audio_sources: &mut Assets<AudioSource>,
+    cfg: &GameConfig,
+    cursor_query: &mut Query<&mut CursorOptions, With<PrimaryWindow>>,
+    actions: &mut Option<MessageWriter<ScreenActions>>,
+) {
+    if layers.screens.contains_key(screen_id) {
+        warn!("ShowScreen: '{}' already visible", screen_id);
+        return;
+    }
+
+    let screen = match load_screen(screen_id) {
+        Ok(s) => s,
+        Err(e) => {
+            error!("ShowScreen: failed to load '{}': {}", screen_id, e);
+            return;
+        }
+    };
+
+    info!("ShowScreen: '{}' ({} elements)", screen.id, screen.elements.len());
+
+    if !screen.sound.is_empty() {
+        spawn_screen_music(commands, audio_sources, &screen.sound, screen_id, cfg, game_assets);
+    }
+
+    let layer_tag = ScreenLayer(screen_id.to_string());
+    for (i, elem) in screen.elements.iter().enumerate() {
+        spawn_runtime_element(
+            commands,
+            ui_assets,
+            game_assets,
+            images,
+            cfg,
+            elem,
+            i,
+            screen_id,
+            &layer_tag,
+            audio_sources,
+        );
+    }
+
+    // Queue on_load actions if present.
+    if !screen.on_load.is_empty() {
+        actions.try_write(ScreenActions {
+            actions: screen.on_load.clone(),
+        });
+    }
+
+    // Spawn crosshair for the ingame screen.
+    if screen_id == "ingame" {
+        spawn_screen_crosshair(commands, &layer_tag);
+    }
+
+    // Preload assets for screens reachable from this one.
+    preload_next_screens(&screen, game_assets);
+
+    let is_modal = screen.kind == ScreenKind::Modal;
+    layers.screens.insert(screen_id.to_string(), screen);
+    layers.order.push(screen_id.to_string());
+
+    // Any modal overlay should free the cursor while it is visible.
+    if is_modal {
+        ui::grab_cursor(cursor_query, false);
+    }
+}
+
+pub(super) fn hide_screen(
+    screen_id: &str,
+    commands: &mut Commands,
+    layers: &mut ScreenLayers,
+    entities: &Query<(Entity, &ScreenLayer)>,
+    cursor_query: &mut Query<&mut CursorOptions, With<PrimaryWindow>>,
+    ui_mode: Option<ui::UiMode>,
+    actions: &mut Option<MessageWriter<ScreenActions>>,
+) {
+    let Some(screen) = layers.screens.remove(screen_id) else {
+        warn!("HideScreen: '{}' not visible", screen_id);
+        return;
+    };
+    layers.order.retain(|id| id != screen_id);
+
+    if !screen.on_close.is_empty()
+        && let Some(writer) = actions
+    {
+        writer.write(ScreenActions {
+            actions: screen.on_close,
+        });
+    }
+
+    info!("HideScreen: '{}'", screen_id);
+    for (entity, layer) in entities.iter() {
+        if layer.0 == screen_id {
+            commands.entity(entity).despawn();
+        }
+    }
+
+    // Restore gameplay cursor capture only when returning to World mode and
+    // closing the last modal in-game.
+    let in_game_hud_visible = layers.screens.contains_key("ingame");
+    let any_modal_visible = layers.screens.values().any(|s| s.kind == ScreenKind::Modal);
+    if in_game_hud_visible && !any_modal_visible && ui_mode == Some(ui::UiMode::World) {
+        ui::grab_cursor(cursor_query, true);
+    }
+}
+
+pub(super) fn load_screen_replace_all(
+    screen_id: &str,
+    commands: &mut Commands,
+    layers: &mut ScreenLayers,
+    entities: &Query<(Entity, &ScreenLayer)>,
+    ui_assets: &mut UiAssets,
+    game_assets: &GameAssets,
+    images: &mut Assets<Image>,
+    audio_sources: &mut Assets<AudioSource>,
+    cfg: &GameConfig,
+    cursor_query: &mut Query<&mut CursorOptions, With<PrimaryWindow>>,
+    actions: &mut Option<MessageWriter<ScreenActions>>,
+) {
+    // Despawn everything except the camera.
+    for (entity, layer) in entities.iter() {
+        if layer.0 != "__camera__" {
+            commands.entity(entity).despawn();
+        }
+    }
+    layers.screens.clear();
+    layers.order.clear();
+
+    show_screen(
+        screen_id,
+        commands,
+        layers,
+        ui_assets,
+        game_assets,
+        images,
+        audio_sources,
+        cfg,
+        cursor_query,
+        actions,
+    );
+}
+
+// ── Preloading ──────────────────────────────────────────────────────────────
+
+/// Scan a screen's actions for `LoadScreen("x")` references and eagerly cache
+/// the target screen's decoded audio and music in the `MediaCache`.
+///
+/// Raw video bytes are served by `GameAssets` (VID archives loaded at startup).
+/// Only loads assets not already present in the cache; safe to call repeatedly.
+pub(super) fn preload_next_screens(screen: &Screen, game_assets: &GameAssets) {
+    let mut next_ids: Vec<String> = Vec::new();
+
+    // Collect LoadScreen targets from all action lists in this screen.
+    let mut collect = |actions: &[String]| {
+        for a in actions {
+            if let Some(id) = super::scripting::parse_string_arg(a.trim(), "LoadScreen") {
+                next_ids.push(id.to_string());
+            }
+        }
+    };
+
+    // on_load actions.
+    collect(&screen.on_load);
+
+    // Element-level actions.
+    for elem in &screen.elements {
+        match elem {
+            ScreenElement::Video(vid) => collect(&vid.on_end),
+            ScreenElement::Image(img) => {
+                collect(&img.on_click);
+                collect(&img.on_hover);
+            }
+            ScreenElement::Text(_) => {}
+        }
+    }
+
+    // Keyboard shortcut actions.
+    for actions in screen.keys.values() {
+        collect(actions);
+    }
+
+    // Deduplicate.
+    next_ids.sort();
+    next_ids.dedup();
+
+    // Preload each target screen's assets.
+    for next_id in &next_ids {
+        // Parse the screen RON (fast).
+        if let Ok(next_screen) = load_screen(next_id) {
+            // Pre-decode audio for upcoming videos.
+            for elem in &next_screen.elements {
+                if let ScreenElement::Video(vid) = elem {
+                    game_assets.preload_smk_audio(&vid.video);
+                }
+            }
+
+            // Preload upcoming music.
+            if !next_screen.sound.is_empty() {
+                game_assets.preload_music(next_screen.sound.id());
+            }
+        }
+    }
+}
+
+

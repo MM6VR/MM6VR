@@ -1,0 +1,11 @@
+/data
+/target
+*.json
+*.odm
+*.png
+*.bmp
+*.bin
+*.txt
+openmm.toml
+openmm-editor.toml
+.superpowers

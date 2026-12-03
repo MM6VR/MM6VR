@@ -1,0 +1,65 @@
+(
+    id: "segue",
+    keys: {
+        "Escape": [
+            "LoadScreen(\"menu\")",
+        ],
+    },
+    elements: [
+        Image((
+            id: "icons/Segue_bg.pcx",
+            position: (0.0, 0.0),
+            size: (640.0, 480.0),
+            z: 1,
+            states: {
+                "default": (
+                    texture: "icons/Segue_bg.pcx",
+                ),
+            },
+            on_click: [],
+            on_hover: [],
+            bindings: {},
+        )),
+        Image((
+            id: "icons/CREAT_DN",
+            position: (74.0, 434.0),
+            size: (218.0, 40.0),
+            z: 2,
+            states: {
+                "clicked": (
+                    texture: "icons/CREAT_DN",
+                ),
+            },
+            on_click: [
+                "LoadScreen(\"makeme\")",
+            ],
+            on_hover: [],
+            bindings: {},
+            click_sound: "clickin",
+        )),
+        Image((
+            id: "icons/QUICK_DN",
+            position: (349.0, 434.0),
+            size: (218.0, 40.0),
+            z: 2,
+            states: {
+                "clicked": (
+                    texture: "icons/QUICK_DN",
+                ),
+            },
+            on_click: [
+                "LoadScreen(\"loading\")",
+                "NewGame()",
+            ],
+            on_hover: [],
+            bindings: {},
+            click_sound: "clickin",
+        )),
+    ],
+    editor: (
+        locked: [
+            "icons/CREAT_DN",
+            "icons/QUICK_DN",
+        ],
+    ),
+)

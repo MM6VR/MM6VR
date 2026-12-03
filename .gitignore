@@ -1,0 +1,10 @@
+# Rust build output
+**/target/
+
+# Runtime and diagnostic logs
+*.log
+*debug*.txt
+black-screen-log.txt
+
+# Local game saves
+**/Saves/
