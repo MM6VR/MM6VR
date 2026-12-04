@@ -3,6 +3,7 @@ use bevy::prelude::*;
 use bevy::window::{PresentMode, Window, WindowMode, WindowResolution};
 use bevy_framepace::{FramepacePlugin, FramepaceSettings, FrametimeLimit, Limiter};
 use bevy_mod_openxr::add_xr_plugins;
+use bevy_mod_xr::session::XrTrackingRoot;
 use bevy_mod_openxr::poll_events::{OxrEventHandlerExt, OxrEventIn};
 use openxr::{Event as OxrEvent, SessionState};
 use bevy_xr_utils::tracking_utils::TrackingUtilitiesPlugin;
@@ -150,6 +151,7 @@ impl Plugin for EngineConfigPlugin {
             suggest_valve_index_grip_bindings,
         )
         .add_systems(Startup, spawn_vr_lasers)
+        .add_systems(Update, attach_controller_visuals_to_tracking_root)
         .add_oxr_event_handler(update_xr_headset_focus);
 
         // Pre-populate the FrametimeLimit so the render-thread limiter is active
@@ -428,4 +430,23 @@ fn spawn_index_hand(
             .with_rotation(Quat::from_rotation_y(thumb_side * 0.55)),
         ChildOf(anchor),
     ));
+}
+
+// The tracking utility publishes grip poses in XR tracking-space coordinates.
+// Parent the visual anchors under XrTrackingRoot so those metre-based poses are
+// transformed into the MM6 world alongside the headset/player camera.
+fn attach_controller_visuals_to_tracking_root(
+    mut commands: Commands,
+    roots: Query<Entity, With<XrTrackingRoot>>,
+    left: Query<Entity, (With<XrTrackedLeftGrip>, Without<ChildOf>)>,
+    right: Query<Entity, (With<XrTrackedRightGrip>, Without<ChildOf>)>,
+) {
+    let Ok(root) = roots.single() else {
+        // The XR session has not created its tracking root yet.
+        return;
+    };
+
+    for anchor in left.iter().chain(right.iter()) {
+        commands.entity(anchor).insert(ChildOf(root));
+    }
 }
