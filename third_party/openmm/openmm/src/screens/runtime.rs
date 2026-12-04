@@ -18,7 +18,7 @@ use bevy_xr_utils::actions::{
 };
 use bevy::ecs::message::Message;
 use bevy::prelude::*;
-use bevy_xr_utils::tracking_utils::XrTrackedRightGrip;
+use bevy_xr_utils::tracking_utils::{XrTrackedRightGrip, XrTrackedView};
 use bevy_mod_openxr::openxr_session_available;
 use openmm_data::assets::SmkDecoder;
 
@@ -117,14 +117,20 @@ impl Plugin for ScreenRuntimePlugin {
             
             app.add_systems(Update, detect_vr_menu_trigger);
             app.init_resource::<VrMenuPointerState>();
+            app.init_resource::<VrHudPointerState>();
+            app.init_resource::<VrHudPointerActive>();
             app.add_systems(
                 Update,
                 vr_menu_pointer.before(screen_hover).run_if(in_state(GameState::Menu)),
             );
+            app.add_systems(
+                Update,
+                vr_hud_pointer.before(screen_hover).run_if(in_state(GameState::Game)),
+            );
     }
 }
 #[derive(Component)]
-struct VrMenuTriggerAction;
+pub(super) struct VrMenuTriggerAction;
 
 fn create_vr_menu_trigger(mut commands: Commands) {
     let set = commands.spawn((
@@ -293,6 +299,164 @@ fn vr_menu_pointer(
 }
 // ── Components & resources ──────────────────────────────────────────────────
 
+
+// VR HUD pointer state. Kept separate from the world-space menu pointer.
+#[derive(Resource, Default)]
+struct VrHudPointerState {
+    hovered: Option<Entity>,
+}
+
+// True while the gameplay VR pointer has valid tracked devices.
+#[derive(Resource, Default)]
+pub(crate) struct VrHudPointerActive(pub(crate) bool);
+
+// Right-controller pointer for the screen-space in-game HUD.
+fn vr_hud_pointer(
+    controllers: Query<&GlobalTransform, With<XrTrackedRightGrip>>,
+    cameras: Query<&GlobalTransform, With<XrTrackedView>>,
+    windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
+    actions: Query<&XRUtilsActionState, With<VrMenuTriggerAction>>,
+    buttons: Query<
+        (Entity, &ComputedNode, &bevy::ui::UiGlobalTransform, Option<&ElementAlphaMask>, &RuntimeElement),
+        (With<Button>, With<RuntimeElement>),
+    >,
+    layers: Res<ScreenLayers>,
+    mut interactions: Query<&mut Interaction>,
+    mut pointer: ResMut<VrHudPointerState>,
+    mut pointer_active: ResMut<VrHudPointerActive>,
+) {
+    let clear_previous = |entity: Entity, interactions: &mut Query<&mut Interaction>| {
+        if let Ok(mut interaction) = interactions.get_mut(entity) {
+            *interaction = Interaction::None;
+        }
+    };
+
+    pointer_active.0 = false;
+
+    let (Ok(controller), Ok(camera), Ok(window)) =
+        (controllers.single(), cameras.single(), windows.single())
+    else {
+        if let Some(previous) = pointer.hovered.take() {
+            clear_previous(previous, &mut interactions);
+        }
+        return;
+    };
+
+    let window_width = window.width();
+    let window_height = window.height();
+
+    if window_width <= 0.0 || window_height <= 0.0 {
+        if let Some(previous) = pointer.hovered.take() {
+            clear_previous(previous, &mut interactions);
+        }
+        return;
+    }
+
+    pointer_active.0 = true;
+
+    // Virtual HUD plane follows the headset and sits two metres ahead.
+    let camera_rotation = camera.rotation();
+    let plane_center = camera.translation() + camera_rotation * (Vec3::NEG_Z * 2.0);
+    let plane_normal = camera_rotation * Vec3::Z;
+
+    // Match the existing VR menu pointer's controller-ray angle.
+    let origin = controller.translation();
+    let direction = controller.rotation()
+        * (Quat::from_rotation_x(-std::f32::consts::FRAC_PI_4) * Vec3::NEG_Z);
+
+    let denominator = plane_normal.dot(direction);
+
+    if denominator.abs() < 0.0001 {
+        if let Some(previous) = pointer.hovered.take() {
+            clear_previous(previous, &mut interactions);
+        }
+        return;
+    }
+
+    let distance = plane_normal.dot(plane_center - origin) / denominator;
+
+    if distance <= 0.0 {
+        if let Some(previous) = pointer.hovered.take() {
+            clear_previous(previous, &mut interactions);
+        }
+        return;
+    }
+
+    let world_hit = origin + direction * distance;
+    let local_hit = camera_rotation.inverse() * (world_hit - plane_center);
+    let aspect = window_width / window_height;
+
+    if local_hit.x.abs() > aspect || local_hit.y.abs() > 1.0 {
+        if let Some(previous) = pointer.hovered.take() {
+            clear_previous(previous, &mut interactions);
+        }
+        return;
+    }
+
+    // Convert the plane hit into logical HUD screen coordinates.
+    let cursor = Vec2::new(
+        (local_hit.x / aspect + 1.0) * 0.5 * window_width,
+        (1.0 - local_hit.y) * 0.5 * window_height,
+    );
+
+    let Some(top_screen) = layers.order.last() else {
+        if let Some(previous) = pointer.hovered.take() {
+            clear_previous(previous, &mut interactions);
+        }
+        return;
+    };
+
+    // Find the topmost eligible button under the controller pointer.
+    let target = buttons
+        .iter()
+        .filter_map(|(entity, node, transform, mask, runtime_element)| {
+            if &runtime_element.screen_id != top_screen
+                || !node.contains_point(*transform, cursor)
+            {
+                return None;
+            }
+
+            let normalized = node.normalize_point(*transform, cursor)?;
+            let uv = normalized + Vec2::splat(0.5);
+
+            if mask.is_some_and(|mask| !mask.0.test(uv.x, uv.y)) {
+                return None;
+            }
+
+            Some((entity, node.stack_index))
+        })
+        .max_by_key(|(_, stack_index)| *stack_index)
+        .map(|(entity, _)| entity);
+
+    let trigger_pressed = actions.iter().any(|state| {
+        matches!(
+            state,
+            XRUtilsActionState::Bool(state)
+                if state.current_state && state.changed_since_last_sync
+        )
+    });
+
+    if pointer.hovered != target {
+        if let Some(previous) = pointer.hovered {
+            clear_previous(previous, &mut interactions);
+        }
+        pointer.hovered = target;
+    }
+
+    if let Some(entity) = target {
+        if let Ok(mut interaction) = interactions.get_mut(entity) {
+            let desired = if trigger_pressed {
+                Interaction::Pressed
+            } else {
+                Interaction::Hovered
+            };
+
+            if *interaction != desired {
+                *interaction = desired;
+            }
+        }
+    }
+}
 /// Marks the screen-system crosshair entity.
 #[derive(Component)]
 pub(super) struct ScreenCrosshair;

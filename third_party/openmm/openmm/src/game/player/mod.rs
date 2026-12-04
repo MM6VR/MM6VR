@@ -1,10 +1,12 @@
 //! Player systems — spawn, physics, camera, torch, and key bindings.
 mod input;
+pub(crate) mod vr_input;
 pub(crate) mod party;
 pub(crate) mod physics;
 
 use bevy::camera::visibility::RenderLayers;
 use bevy::prelude::*;
+use bevy_mod_xr::session::XrTrackingRoot;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
 use bevy_xr_utils::tracking_utils::XrTrackedView;
 
@@ -157,7 +159,16 @@ pub struct PlayerPlugin;
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         let cfg = app.world().resource::<GameConfig>().clone();
-        app.init_resource::<PlayerSettings>()
+        app.init_resource::<vr_input::IndexControllerInput>()
+            .add_systems(
+                Startup,
+                vr_input::create_index_actions.before(bevy_xr_utils::actions::XRUtilsActionSystems::CreateEvents),
+            )
+            .add_systems(
+                PreUpdate,
+                vr_input::read_index_actions.after(bevy_xr_utils::actions::XRUtilsActionSystems::SyncActionStates),
+            )
+            .init_resource::<PlayerSettings>()
             .init_resource::<PlayerKeyBindings>()
             .init_resource::<SpeedMultiplier>()
             .insert_resource(MouseLookEnabled(true))
@@ -169,6 +180,11 @@ impl Plugin for PlayerPlugin {
             .add_systems(
                 Update,
                 sync_player_camera_tracking.run_if(in_state(GameState::Game)),
+            )            .add_systems(
+                PostUpdate,
+                log_vr_camera_transforms
+                    .after(TransformSystems::Propagate)
+                    .run_if(in_state(GameState::Game)),
             )            // `PlayerInputSet` bundles every per-frame input/movement system
             // so other systems can order themselves with `.after(PlayerInputSet)`.
             // Within the set, toggles (run/fly/mouse-look) must run before the
@@ -198,6 +214,12 @@ impl Plugin for PlayerPlugin {
                     .run_if(in_state(GameState::Game))
                     .run_if(crate::game::ui::is_world_mode),
             )
+            .add_systems(
+                PostUpdate,
+                sync_xr_tracking_root
+                    .before(TransformSystems::Propagate)
+                    .run_if(in_state(GameState::Game)),
+            )
             .add_systems(PostUpdate, sync_player_to_world_state.run_if(in_state(GameState::Game)))
             .add_systems(
                 Update,
@@ -208,6 +230,26 @@ impl Plugin for PlayerPlugin {
     }
 }
 
+// Maps the OpenXR floor-relative tracking space into MM6 world coordinates.
+const XR_REFERENCE_HEAD_HEIGHT_METERS: f32 = 1.2;
+const XR_UNITS_PER_METER: f32 = EYE_HEIGHT / XR_REFERENCE_HEAD_HEIGHT_METERS;
+
+fn sync_xr_tracking_root(
+    players: Query<&Transform, (With<Player>, Without<XrTrackingRoot>)>,
+    mut roots: Query<&mut Transform, With<XrTrackingRoot>>,
+) {
+    let Some(player) = players.iter().next() else {
+        return;
+    };
+
+    let Some(mut root) = roots.iter_mut().next() else {
+        return;
+    };
+
+    root.translation = player.translation - Vec3::Y * EYE_HEIGHT;
+    root.rotation = player.rotation;
+    root.scale = Vec3::splat(XR_UNITS_PER_METER);
+}
 fn sync_player_camera_tracking(
     mut commands: Commands,
     focus: Res<XrHeadsetFocus>,
@@ -222,6 +264,37 @@ fn sync_player_camera_tracking(
     }
 }
 
+fn log_vr_camera_transforms(
+    time: Res<Time>,
+    mut last_log: Local<f32>,
+    players: Query<(Entity, &Transform, &GlobalTransform), With<Player>>,
+    cameras: Query<
+        (Entity, &Transform, &GlobalTransform, Option<&XrTrackedView>),
+        With<PlayerCamera>,
+    >,
+) {
+    if time.elapsed_secs() - *last_log < 1.0 {
+        return;
+    }
+    *last_log = time.elapsed_secs();
+
+    let Ok((player_entity, player_local, player_world)) = players.single() else {
+        return;
+    };
+
+    for (camera_entity, camera_local, camera_world, tracked) in &cameras {
+        info!(
+            "VR POSITION DIAGNOSTIC: player={:?} player_local={:?} player_world={:?} camera={:?} camera_local={:?} camera_world={:?} headset_tracked={}",
+            player_entity,
+            player_local.translation,
+            player_world.translation(),
+            camera_entity,
+            camera_local.translation,
+            camera_world.translation(),
+            tracked.is_some(),
+        );
+    }
+}
 fn log_gamepads(gamepads: Query<(Entity, &Gamepad), Added<Gamepad>>) {
     for (entity, gp) in gamepads.iter() {
         info!(
@@ -544,3 +617,6 @@ fn water_overlay_system(
         });
     }
 }
+
+
+

@@ -6,7 +6,7 @@ use bevy::window::{CursorOptions, PrimaryWindow};
 
 use super::runtime::{
     ClickFlash, ClickedAnimation, ClickedTexture, HoverAnimation, HoverOverlay, HoverTexture, RuntimeElement,
-    ScreenActionEvent, ScreenActions, ScreenLayer, ScreenLayers, ScreenUiHovered,
+    ScreenActionEvent, ScreenActions, ScreenLayer, ScreenLayers, ScreenUiHovered, VrHudPointerActive,
 };
 use super::setup::{hide_screen, load_screen_replace_all, show_screen};
 use super::ui_assets::UiAssets;
@@ -196,12 +196,13 @@ pub(super) fn hover_actions(
     mut ui_hovered: ResMut<ScreenUiHovered>,
     mut actions: Option<MessageWriter<ScreenActions>>,
     cursor_query: Query<&bevy::window::CursorOptions, With<bevy::window::PrimaryWindow>>,
+    vr_pointer_active: Res<VrHudPointerActive>,
 ) {
     // Skip screen hover when cursor is grabbed (crosshair mode).
     let cursor_free = cursor_query
         .single()
         .is_ok_and(|c| matches!(c.grab_mode, bevy::window::CursorGrabMode::None));
-    if !cursor_free {
+    if !cursor_free && !vr_pointer_active.0 {
         ui_hovered.0 = false;
         return;
     }

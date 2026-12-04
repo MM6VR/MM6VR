@@ -1,20 +1,23 @@
-MM6VR intro narration + music fix
+MM6VR Valve Index forward/strafe sensitivity update
 
-This patch updates the SMK decoder to enable every audio track in an SMK video
-and mix compatible tracks into one PCM stream. For MM6Intro, this combines
-track 0 (background music) and track 1 (narration).
+This patch changes only:
+third_party/openmm/openmm/src/game/player/input.rs
+
+Behaviour:
+- Forward/backward keeps the existing 0.15 deadzone.
+- Left/right Index thumbstick input is ignored until 75% horizontal deflection.
+- Beyond 75%, strafing ramps linearly from zero to full strength at the stick edge.
+- Keyboard and regular gamepad movement are unchanged.
+- vr_input.rs does not need to change; the uploaded version is unchanged.
 
 Install:
-1. Back up your existing:
-   third_party/openmm/openmm-data/src/assets/smk.rs
+1. Close MM6VR and wait for any Cargo build to finish.
 2. Extract this ZIP into:
    C:\MM6\MM6VR\MM6VR-main
-   Allow the file to overwrite the existing smk.rs.
-3. In PowerShell, build from the OpenMM workspace:
+3. Allow the file to overwrite when prompted.
+4. In PowerShell:
+   cd C:\MM6\MM6VR\MM6VR-main\third_party\openmm
+   cargo check -p openmm
+5. If that succeeds, launch/test using your normal release command.
 
-   Set-Location "C:\MM6\MM6VR\MM6VR-main\third_party\openmm"
-   cargo fmt --all
-   cargo build --release
-
-video.rs does not need changes: its existing smk_audio() call receives the
-combined WAV produced by SmkDecoder::extract_audio_wav().
+If strafing still feels too sensitive, we can raise INDEX_STRAFE_START to 0.80.
