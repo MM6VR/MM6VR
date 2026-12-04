@@ -5,6 +5,7 @@ use bevy::ecs::message::MessageWriter;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat, TextureUsages};
 use openmm_data::assets::SmkDecoder;
+use bevy_xr_utils::actions::XRUtilsActionState;
 
 use super::runtime::{InlineVideo, ScreenActions, ScreenLayer};
 use super::setup::{VrMenuCamera, VrMenuRenderTarget};
@@ -318,7 +319,13 @@ pub(super) fn video_tick(
     mut materials: ResMut<Assets<StandardMaterial>>,
     keys: Res<ButtonInput<KeyCode>>,
     mut actions: Option<MessageWriter<ScreenActions>>,
+    vr_trigger: Query<&XRUtilsActionState, With<super::runtime::VrMenuTriggerAction>>,
 ) {
+    let right_trigger_pressed = vr_trigger.iter().any(|state| matches!(
+        state,
+        XRUtilsActionState::Bool(state) if state.current_state && state.changed_since_last_sync
+    ));
+
     for (entity, mut vid) in &mut query {
         if vid.finished {
             continue;
@@ -327,7 +334,10 @@ pub(super) fn video_tick(
 
         // Skip check.
         // Ignore skips in the first 100ms to prevent "leaked" inputs from previous screens.
-        if vid.skippable && vid.life_timer > 0.1 && keys.just_pressed(KeyCode::Escape) {
+        if vid.skippable
+            && vid.life_timer > 0.1
+            && (keys.just_pressed(KeyCode::Escape) || right_trigger_pressed)
+        {
             vid.finished = true;
             if !vid.on_end.is_empty() {
                 actions.try_write(ScreenActions {

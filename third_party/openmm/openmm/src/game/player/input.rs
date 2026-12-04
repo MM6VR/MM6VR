@@ -3,6 +3,7 @@ use bevy::input::gamepad::{GamepadAxis, GamepadButton, GamepadInput};
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
+use bevy_xr_utils::tracking_utils::XrTrackedView;
 
 use crate::game::map::collision::{
     BuildingColliders, MAX_STEP_UP, TerrainHeightMap, WaterMap, WaterWalking, sample_terrain_height,
@@ -41,6 +42,22 @@ const INDOOR_SPEED_SCALE: f32 = 0.6;
 
 const STICK_DEADZONE: f32 = 0.15;
 
+// The Index left stick should favour forward/back movement. Sideways input is
+// ignored until the stick is pushed 75% of the way toward either side, then
+// ramps smoothly from zero to full strafe over the remaining 25%.
+const INDEX_STRAFE_START: f32 = 0.85;
+
+fn apply_index_strafe(value: f32) -> f32 {
+    let magnitude = value.abs();
+    if magnitude <= INDEX_STRAFE_START {
+        0.0
+    } else {
+        let scaled = ((magnitude - INDEX_STRAFE_START) / (1.0 - INDEX_STRAFE_START))
+            .clamp(0.0, 1.0);
+        value.signum() * scaled
+    }
+}
+
 fn apply_deadzone(value: f32) -> f32 {
     if value.abs() < STICK_DEADZONE {
         0.0
@@ -67,9 +84,10 @@ fn right_stick_with_fallback(gp: &Gamepad) -> Vec2 {
 pub(super) fn toggle_run_mode(
     keys: Res<ButtonInput<KeyCode>>,
     key_bindings: Res<PlayerKeyBindings>,
+    index: Res<super::vr_input::IndexControllerInput>,
     mut world_state: ResMut<crate::game::state::WorldState>,
 ) {
-    if keys.just_pressed(key_bindings.toggle_run) {
+    if keys.just_pressed(key_bindings.toggle_run) || index.run_just_pressed {
         world_state.player.is_running = !world_state.player.is_running;
         info!("Run mode: {}", if world_state.player.is_running { "ON" } else { "OFF" });
     }
@@ -197,6 +215,7 @@ pub(super) fn player_movement(
     obstacles: Query<(&Transform, &WorldObstacle, Option<&Actor>), Without<Player>>,
     cursor_query: Query<&CursorOptions, With<PrimaryWindow>>,
     gamepads: Query<&Gamepad>,
+    index: Res<super::vr_input::IndexControllerInput>,
     mut query: Query<(&mut Transform, &mut PlayerPhysics), With<Player>>,
 ) {
     // Read gamepad left stick (movement)
@@ -212,7 +231,16 @@ pub(super) fn player_movement(
         gp_fly_up = gp_fly_up || gp.pressed(GamepadButton::RightTrigger2);
         gp_fly_down = gp_fly_down || gp.pressed(GamepadButton::LeftTrigger2);
     }
-    let has_gamepad_input = gp_left != Vec2::ZERO || gp_jump || gp_fly_up || gp_fly_down;
+    let index_forward = apply_deadzone(index.move_axis.y);
+    let mut index_strafe = apply_index_strafe(index.move_axis.x);
+    if index_forward.abs() > 0.0 {
+        index_strafe *= 0.40;
+    }
+    let index_move = Vec2::new(index_strafe, index_forward);
+    gp_jump = gp_jump || index.jump_just_pressed;
+    let has_gamepad_input = gp_left != Vec2::ZERO || gp_jump || gp_fly_up || gp_fly_down
+        || index_move != Vec2::ZERO;
+
 
     let Ok(cursor_options) = cursor_query.single() else {
         return;
@@ -283,6 +311,10 @@ pub(super) fn player_movement(
         if gp_left != Vec2::ZERO {
             movement += forward_flat * gp_left.y;
             movement += right_flat * gp_left.x;
+        }
+        if index_move != Vec2::ZERO {
+            movement += forward_flat * index_move.y;
+            movement += right_flat * index_move.x;
         }
 
         if movement != Vec3::ZERO {
@@ -424,9 +456,13 @@ pub(super) fn player_look(
     accumulated: Res<AccumulatedMouseMotion>,
     primary_window: Query<&Window, With<PrimaryWindow>>,
     gamepads: Query<&Gamepad>,
+    index: Res<super::vr_input::IndexControllerInput>,
     time: Res<Time>,
     mut player_query: Query<&mut Transform, With<Player>>,
-    mut camera_query: Query<&mut Transform, (With<PlayerCamera>, Without<Player>)>,
+    mut camera_query: Query<
+        (&mut Transform, Option<&XrTrackedView>),
+        (With<PlayerCamera>, Without<Player>),
+    >,
 ) {
     // Gamepad right stick look (with fallback for unmapped controllers)
     let mut gp_look = Vec2::ZERO;
@@ -435,6 +471,8 @@ pub(super) fn player_look(
         gp_look.x += apply_deadzone(stick.x);
         gp_look.y += apply_deadzone(stick.y);
     }
+    gp_look.x += apply_deadzone(index.turn_axis.x);
+    gp_look.y += apply_deadzone(index.turn_axis.y);
 
     let Ok(cursor_options) = cursor_query.single() else {
         return;
@@ -468,7 +506,12 @@ pub(super) fn player_look(
 
     const PITCH_STEP: f32 = 10.0 * std::f32::consts::PI / 180.0;
 
-    for mut transform in camera_query.iter_mut() {
+    for (mut transform, tracked) in camera_query.iter_mut() {
+        // OpenXR owns the full headset rotation while VR tracking is active.
+        // Preserve headset yaw, pitch, and roll instead of applying desktop pitch.
+        if tracked.is_some() {
+            continue;
+        }
         let (_, mut pitch, _) = transform.rotation.to_euler(EulerRot::YXZ);
         // Mouse pitch
         if mouse_active {

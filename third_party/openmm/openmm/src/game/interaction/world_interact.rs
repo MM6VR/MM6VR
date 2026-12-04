@@ -64,6 +64,7 @@ pub(crate) fn world_interact_system(
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Res<ButtonInput<MouseButton>>,
     gamepads: Query<&Gamepad>,
+    index: Res<crate::game::player::vr_input::IndexControllerInput>,
     cursor_query: Query<&CursorOptions, With<PrimaryWindow>>,
     mut params: WorldInteractParams,
 ) {
@@ -71,7 +72,8 @@ pub(crate) fn world_interact_system(
         return;
     };
     let (key, click, gamepad) = check_interact_input(&keys, &mouse, &gamepads);
-    if !key && !click && !gamepad {
+    let vr_interact = index.interact_just_pressed;
+    if !key && !click && !gamepad && !vr_interact {
         return;
     }
     let cursor_grabbed = cursor_query
@@ -276,6 +278,7 @@ pub(crate) fn world_interact_system(
         Some((dist, Hit::Monster(entity, name))) => {
             params.ui.footer.set_status(&name, 2.0, now);
             if dist < MAX_INTERACT_RANGE
+                && !vr_interact
                 && let Some(mut ke) = params.kill_events
             {
                 ke.write(KillActorEvent(entity));

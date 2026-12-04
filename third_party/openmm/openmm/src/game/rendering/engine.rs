@@ -313,6 +313,63 @@ fn suggest_valve_index_grip_bindings(
     });
 }
 
+
+// Adds a simple, visible low-poly hand to a tracked controller anchor.
+// The hand is built from primitive meshes so it needs no external model assets.
+fn spawn_vr_hand(
+    commands: &mut Commands,
+    anchor: Entity,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<StandardMaterial>,
+    is_left: bool,
+) {
+    let skin = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.78, 0.57, 0.43),
+        perceptual_roughness: 0.82,
+        ..default()
+    });
+
+    let palm_mesh = meshes.add(Cuboid::new(0.085, 0.028, 0.075));
+    let finger_mesh = meshes.add(Cuboid::new(0.014, 0.018, 0.064));
+    let thumb_mesh = meshes.add(Cuboid::new(0.022, 0.019, 0.052));
+    let cuff_mesh = meshes.add(Cuboid::new(0.058, 0.03, 0.035));
+
+    // Palm and short wrist section sit just behind the fingertips.
+    commands.spawn((
+        Mesh3d(palm_mesh),
+        MeshMaterial3d(skin.clone()),
+        Transform::from_xyz(0.0, 0.0, -0.045),
+        ChildOf(anchor),
+    ));
+
+    commands.spawn((
+        Mesh3d(cuff_mesh),
+        MeshMaterial3d(skin.clone()),
+        Transform::from_xyz(0.0, 0.0, 0.012),
+        ChildOf(anchor),
+    ));
+
+    // Four fingers, spread across the palm.
+    for x in [-0.030, -0.010, 0.010, 0.030] {
+        commands.spawn((
+            Mesh3d(finger_mesh.clone()),
+            MeshMaterial3d(skin.clone()),
+            Transform::from_xyz(x, 0.0, -0.111),
+            ChildOf(anchor),
+        ));
+    }
+
+    // Thumb angles outward; mirror its direction for the opposite hand.
+    let thumb_side = if is_left { -1.0 } else { 1.0 };
+    commands.spawn((
+        Mesh3d(thumb_mesh),
+        MeshMaterial3d(skin),
+        Transform::from_xyz(thumb_side * 0.052, 0.0, -0.065)
+            .with_rotation(Quat::from_rotation_y(thumb_side * 0.65)),
+        ChildOf(anchor),
+    ));
+}
+
 // Spawn matching laser beams attached to the two tracked controller poses.
 fn spawn_vr_lasers(
     mut commands: Commands,
@@ -335,6 +392,8 @@ fn spawn_vr_lasers(
         ))
         .id();
 
+    spawn_vr_hand(&mut commands, left_anchor, &mut meshes, &mut materials, true);
+
     commands.spawn((
         Mesh3d(laser_mesh.clone()),
         MeshMaterial3d(laser_material.clone()),
@@ -349,6 +408,8 @@ fn spawn_vr_lasers(
             XrTrackedRightGrip,
         ))
         .id();
+
+    spawn_vr_hand(&mut commands, right_anchor, &mut meshes, &mut materials, false);
 
     commands.spawn((
         Mesh3d(laser_mesh),

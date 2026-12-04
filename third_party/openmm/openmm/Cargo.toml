@@ -40,6 +40,7 @@ bevy = { version = "0.18.1", default-features = false, features = [
 bevy-inspector-egui = "0.36"
 bevy_framepace = "0.21"
 bevy_mod_openxr = "0.5.0"
+bevy_mod_xr = "0.5.0"
 openxr = "0.21.1"
 bevy_xr_utils = "0.5.0"
 random_color = "1.1.0"
@@ -52,3 +53,4 @@ chrono = "0.4.44"
 
 [lints]
 workspace = true
+
