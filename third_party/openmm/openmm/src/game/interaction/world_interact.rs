@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use bevy_xr_utils::tracking_utils::XrTrackedRightGrip;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
 
 use crate::game::actors::KillActorEvent;
@@ -25,6 +26,7 @@ use bevy::ecs::system::SystemParam;
 #[derive(SystemParam)]
 pub(crate) struct WorldInteractParams<'w, 's> {
     pub camera_query: Query<'w, 's, (&'static GlobalTransform, &'static Camera), With<PlayerCamera>>,
+    pub right_controller_query: Query<'w, 's, &'static GlobalTransform, With<XrTrackedRightGrip>>,
     pub decorations: Query<
         'w,
         's,
@@ -84,8 +86,22 @@ pub(crate) fn world_interact_system(
         return;
     }
 
-    let origin = cam_global.translation();
-    let dir = cam_global.forward().as_vec3();
+    // In VR, aim world interactions from the right controller (the same
+    // 45-degree downward ray used by the VR HUD pointer). Desktop keeps the
+    // existing headset/camera ray unchanged.
+    let (origin, dir) = if vr_interact {
+        if let Ok(controller) = params.right_controller_query.single() {
+            (
+                controller.translation(),
+                controller.rotation()
+                    * (Quat::from_rotation_x(-std::f32::consts::FRAC_PI_4) * Vec3::NEG_Z),
+            )
+        } else {
+            (cam_global.translation(), cam_global.forward().as_vec3())
+        }
+    } else {
+        (cam_global.translation(), cam_global.forward().as_vec3())
+    };
     let occluder_t = params
         .occluder_faces
         .as_mut()
