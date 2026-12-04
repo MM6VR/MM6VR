@@ -61,7 +61,17 @@ fn gravity_system(
                 )
             })
             .unwrap_or(f32::MIN);
-        let ground_y = terrain_h.max(bsp_floor_h) + settings.eye_height;
+            let ground_surface = if bsp_floor_h > f32::MIN {
+                terrain_h.max(bsp_floor_h)
+            } else if terrain_h > f32::MIN {
+                // No BSP floor directly underneath: allow falling to lower terrain.
+                terrain_h
+            } else {
+                // No valid ground detected.
+                continue;
+            };
+
+            let ground_y = ground_surface + settings.eye_height;
 
         // Ceiling clamp: prevent player from going above the lowest ceiling
         let ceiling_y = colliders

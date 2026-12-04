@@ -3,7 +3,6 @@ use bevy::prelude::*;
 use bevy::window::{PresentMode, Window, WindowMode, WindowResolution};
 use bevy_framepace::{FramepacePlugin, FramepaceSettings, FrametimeLimit, Limiter};
 use bevy_mod_openxr::add_xr_plugins;
-use bevy_mod_xr::session::XrTrackingRoot;
 use bevy_mod_openxr::poll_events::{OxrEventHandlerExt, OxrEventIn};
 use openxr::{Event as OxrEvent, SessionState};
 use bevy_xr_utils::tracking_utils::TrackingUtilitiesPlugin;
@@ -151,7 +150,6 @@ impl Plugin for EngineConfigPlugin {
             suggest_valve_index_grip_bindings,
         )
         .add_systems(Startup, spawn_vr_lasers)
-        .add_systems(Update, attach_controller_visuals_to_tracking_root)
         .add_oxr_event_handler(update_xr_headset_focus);
 
         // Pre-populate the FrametimeLimit so the render-thread limiter is active
@@ -315,6 +313,63 @@ fn suggest_valve_index_grip_bindings(
     });
 }
 
+
+// Adds a simple, visible low-poly hand to a tracked controller anchor.
+// The hand is built from primitive meshes so it needs no external model assets.
+fn spawn_vr_hand(
+    commands: &mut Commands,
+    anchor: Entity,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<StandardMaterial>,
+    is_left: bool,
+) {
+    let skin = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.78, 0.57, 0.43),
+        perceptual_roughness: 0.82,
+        ..default()
+    });
+
+    let palm_mesh = meshes.add(Cuboid::new(0.085, 0.028, 0.075));
+    let finger_mesh = meshes.add(Cuboid::new(0.014, 0.018, 0.064));
+    let thumb_mesh = meshes.add(Cuboid::new(0.022, 0.019, 0.052));
+    let cuff_mesh = meshes.add(Cuboid::new(0.058, 0.03, 0.035));
+
+    // Palm and short wrist section sit just behind the fingertips.
+    commands.spawn((
+        Mesh3d(palm_mesh),
+        MeshMaterial3d(skin.clone()),
+        Transform::from_xyz(0.0, 0.0, -0.045),
+        ChildOf(anchor),
+    ));
+
+    commands.spawn((
+        Mesh3d(cuff_mesh),
+        MeshMaterial3d(skin.clone()),
+        Transform::from_xyz(0.0, 0.0, 0.012),
+        ChildOf(anchor),
+    ));
+
+    // Four fingers, spread across the palm.
+    for x in [-0.030, -0.010, 0.010, 0.030] {
+        commands.spawn((
+            Mesh3d(finger_mesh.clone()),
+            MeshMaterial3d(skin.clone()),
+            Transform::from_xyz(x, 0.0, -0.111),
+            ChildOf(anchor),
+        ));
+    }
+
+    // Thumb angles outward; mirror its direction for the opposite hand.
+    let thumb_side = if is_left { -1.0 } else { 1.0 };
+    commands.spawn((
+        Mesh3d(thumb_mesh),
+        MeshMaterial3d(skin),
+        Transform::from_xyz(thumb_side * 0.052, 0.0, -0.065)
+            .with_rotation(Quat::from_rotation_y(thumb_side * 0.65)),
+        ChildOf(anchor),
+    ));
+}
+
 // Spawn matching laser beams attached to the two tracked controller poses.
 fn spawn_vr_lasers(
     mut commands: Commands,
@@ -329,19 +384,6 @@ fn spawn_vr_lasers(
         ..default()
     });
 
-    // A simple, controller-attached glove model. Geometry is authored in
-    // OpenXR metres so it follows the same tracking-root scale as the lasers.
-    let hand_material = materials.add(StandardMaterial {
-        base_color: Color::srgb(0.78, 0.82, 0.88),
-        metallic: 0.05,
-        perceptual_roughness: 0.72,
-        ..default()
-    });
-    let palm_mesh = meshes.add(Cuboid::new(0.095, 0.035, 0.115));
-    let finger_mesh = meshes.add(Cuboid::new(0.019, 0.026, 0.072));
-    let thumb_mesh = meshes.add(Cuboid::new(0.025, 0.027, 0.070));
-    let wrist_mesh = meshes.add(Cuboid::new(0.070, 0.032, 0.055));
-
     // Left controller anchor.
     let left_anchor = commands
         .spawn((
@@ -350,10 +392,7 @@ fn spawn_vr_lasers(
         ))
         .id();
 
-    spawn_index_hand(
-        &mut commands, left_anchor, &palm_mesh, &finger_mesh, &thumb_mesh,
-        &wrist_mesh, &hand_material, -1.0,
-    );
+    spawn_vr_hand(&mut commands, left_anchor, &mut meshes, &mut materials, true);
 
     commands.spawn((
         Mesh3d(laser_mesh.clone()),
@@ -370,10 +409,7 @@ fn spawn_vr_lasers(
         ))
         .id();
 
-    spawn_index_hand(
-        &mut commands, right_anchor, &palm_mesh, &finger_mesh, &thumb_mesh,
-        &wrist_mesh, &hand_material, 1.0,
-    );
+    spawn_vr_hand(&mut commands, right_anchor, &mut meshes, &mut materials, false);
 
     commands.spawn((
         Mesh3d(laser_mesh),
@@ -381,72 +417,4 @@ fn spawn_vr_lasers(
         Transform::from_xyz(0.0, -2.12132, -2.12132).with_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_4)),
         ChildOf(right_anchor),
     ));
-}
-
-// Spawn a low-poly hand beneath a tracked Index grip pose. The palm and four
-// fingers point along local -Z; the thumb is mirrored for the opposite hand.
-fn spawn_index_hand(
-    commands: &mut Commands,
-    anchor: Entity,
-    palm_mesh: &Handle<Mesh>,
-    finger_mesh: &Handle<Mesh>,
-    thumb_mesh: &Handle<Mesh>,
-    wrist_mesh: &Handle<Mesh>,
-    material: &Handle<StandardMaterial>,
-    thumb_side: f32,
-) {
-    commands.spawn((
-        Mesh3d(palm_mesh.clone()),
-        MeshMaterial3d(material.clone()),
-        Transform::from_xyz(0.0, -0.005, -0.075),
-        ChildOf(anchor),
-    ));
-
-    commands.spawn((
-        Mesh3d(wrist_mesh.clone()),
-        MeshMaterial3d(material.clone()),
-        Transform::from_xyz(0.0, -0.005, 0.010),
-        ChildOf(anchor),
-    ));
-
-    for (index, x) in [-0.034_f32, -0.011, 0.011, 0.034].into_iter().enumerate() {
-        let length_offset = match index {
-            1 | 2 => -0.008,
-            0 => 0.008,
-            _ => 0.014,
-        };
-        commands.spawn((
-            Mesh3d(finger_mesh.clone()),
-            MeshMaterial3d(material.clone()),
-            Transform::from_xyz(x, 0.0, -0.158 + length_offset),
-            ChildOf(anchor),
-        ));
-    }
-
-    commands.spawn((
-        Mesh3d(thumb_mesh.clone()),
-        MeshMaterial3d(material.clone()),
-        Transform::from_xyz(thumb_side * 0.064, -0.002, -0.092)
-            .with_rotation(Quat::from_rotation_y(thumb_side * 0.55)),
-        ChildOf(anchor),
-    ));
-}
-
-// The tracking utility publishes grip poses in XR tracking-space coordinates.
-// Parent the visual anchors under XrTrackingRoot so those metre-based poses are
-// transformed into the MM6 world alongside the headset/player camera.
-fn attach_controller_visuals_to_tracking_root(
-    mut commands: Commands,
-    roots: Query<Entity, With<XrTrackingRoot>>,
-    left: Query<Entity, (With<XrTrackedLeftGrip>, Without<ChildOf>)>,
-    right: Query<Entity, (With<XrTrackedRightGrip>, Without<ChildOf>)>,
-) {
-    let Ok(root) = roots.single() else {
-        // The XR session has not created its tracking root yet.
-        return;
-    };
-
-    for anchor in left.iter().chain(right.iter()) {
-        commands.entity(anchor).insert(ChildOf(root));
-    }
 }

@@ -180,7 +180,14 @@ impl Plugin for PlayerPlugin {
             .add_systems(
                 Update,
                 sync_player_camera_tracking.run_if(in_state(GameState::Game)),
-            )            .add_systems(
+            )
+            .add_systems(
+                PostUpdate,
+                scale_xr_camera_pose
+                    .before(TransformSystems::Propagate)
+                    .run_if(in_state(GameState::Game)),
+            )
+            .add_systems(
                 PostUpdate,
                 log_vr_camera_transforms
                     .after(TransformSystems::Propagate)
@@ -253,14 +260,34 @@ fn sync_xr_tracking_root(
 fn sync_player_camera_tracking(
     mut commands: Commands,
     focus: Res<XrHeadsetFocus>,
-    cameras: Query<(Entity, Option<&XrTrackedView>), With<PlayerCamera>>,
+    mut desktop_rotation: Local<Option<Quat>>,
+    mut cameras: Query<(Entity, Option<&XrTrackedView>, &mut Transform), With<PlayerCamera>>,
 ) {
-    for (entity, tracked) in &cameras {
+    for (entity, tracked, mut transform) in &mut cameras {
         if focus.0 && tracked.is_none() {
+            *desktop_rotation = Some(transform.rotation);
             commands.entity(entity).insert(XrTrackedView);
         } else if !focus.0 && tracked.is_some() {
+            if let Some(rotation) = *desktop_rotation {
+                transform.rotation = rotation;
+            }
             commands.entity(entity).remove::<XrTrackedView>();
         }
+    }
+}
+
+// Convert the OpenXR headset position from metres into MM6 world units.
+fn scale_xr_camera_pose(
+    focus: Res<XrHeadsetFocus>,
+    mut cameras: Query<&mut Transform, (With<PlayerCamera>, With<XrTrackedView>)>,
+) {
+    if !focus.0 {
+        return;
+    }
+
+    for mut transform in &mut cameras {
+        transform.translation =
+            transform.translation * XR_UNITS_PER_METER - Vec3::Y * EYE_HEIGHT;
     }
 }
 
@@ -412,7 +439,6 @@ fn spawn_player(
             PlayerCamera,
             RenderLayers::from_layers(&[0, crate::screens::debug::DEBUG_GIZMO_RENDER_LAYER]),
             Camera3d::default(),
-            XrTrackedView,
             SpatialListener::new(4.0),
             crate::game::rendering::engine::camera_msaa(&cfg),
             Transform::from_rotation(Quat::from_rotation_x(10.0_f32.to_radians())),
