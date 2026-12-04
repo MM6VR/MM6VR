@@ -327,6 +327,19 @@ fn spawn_vr_lasers(
         ..default()
     });
 
+    // A simple, controller-attached glove model. Geometry is authored in
+    // OpenXR metres so it follows the same tracking-root scale as the lasers.
+    let hand_material = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.78, 0.82, 0.88),
+        metallic: 0.05,
+        perceptual_roughness: 0.72,
+        ..default()
+    });
+    let palm_mesh = meshes.add(Cuboid::new(0.095, 0.035, 0.115));
+    let finger_mesh = meshes.add(Cuboid::new(0.019, 0.026, 0.072));
+    let thumb_mesh = meshes.add(Cuboid::new(0.025, 0.027, 0.070));
+    let wrist_mesh = meshes.add(Cuboid::new(0.070, 0.032, 0.055));
+
     // Left controller anchor.
     let left_anchor = commands
         .spawn((
@@ -334,6 +347,11 @@ fn spawn_vr_lasers(
             XrTrackedLeftGrip,
         ))
         .id();
+
+    spawn_index_hand(
+        &mut commands, left_anchor, &palm_mesh, &finger_mesh, &thumb_mesh,
+        &wrist_mesh, &hand_material, -1.0,
+    );
 
     commands.spawn((
         Mesh3d(laser_mesh.clone()),
@@ -350,10 +368,64 @@ fn spawn_vr_lasers(
         ))
         .id();
 
+    spawn_index_hand(
+        &mut commands, right_anchor, &palm_mesh, &finger_mesh, &thumb_mesh,
+        &wrist_mesh, &hand_material, 1.0,
+    );
+
     commands.spawn((
         Mesh3d(laser_mesh),
         MeshMaterial3d(laser_material),
         Transform::from_xyz(0.0, -2.12132, -2.12132).with_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_4)),
         ChildOf(right_anchor),
+    ));
+}
+
+// Spawn a low-poly hand beneath a tracked Index grip pose. The palm and four
+// fingers point along local -Z; the thumb is mirrored for the opposite hand.
+fn spawn_index_hand(
+    commands: &mut Commands,
+    anchor: Entity,
+    palm_mesh: &Handle<Mesh>,
+    finger_mesh: &Handle<Mesh>,
+    thumb_mesh: &Handle<Mesh>,
+    wrist_mesh: &Handle<Mesh>,
+    material: &Handle<StandardMaterial>,
+    thumb_side: f32,
+) {
+    commands.spawn((
+        Mesh3d(palm_mesh.clone()),
+        MeshMaterial3d(material.clone()),
+        Transform::from_xyz(0.0, -0.005, -0.075),
+        ChildOf(anchor),
+    ));
+
+    commands.spawn((
+        Mesh3d(wrist_mesh.clone()),
+        MeshMaterial3d(material.clone()),
+        Transform::from_xyz(0.0, -0.005, 0.010),
+        ChildOf(anchor),
+    ));
+
+    for (index, x) in [-0.034_f32, -0.011, 0.011, 0.034].into_iter().enumerate() {
+        let length_offset = match index {
+            1 | 2 => -0.008,
+            0 => 0.008,
+            _ => 0.014,
+        };
+        commands.spawn((
+            Mesh3d(finger_mesh.clone()),
+            MeshMaterial3d(material.clone()),
+            Transform::from_xyz(x, 0.0, -0.158 + length_offset),
+            ChildOf(anchor),
+        ));
+    }
+
+    commands.spawn((
+        Mesh3d(thumb_mesh.clone()),
+        MeshMaterial3d(material.clone()),
+        Transform::from_xyz(thumb_side * 0.064, -0.002, -0.092)
+            .with_rotation(Quat::from_rotation_y(thumb_side * 0.55)),
+        ChildOf(anchor),
     ));
 }
