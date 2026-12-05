@@ -3,6 +3,7 @@ use bevy::prelude::*;
 use bevy::window::{PresentMode, Window, WindowMode, WindowResolution};
 use bevy_framepace::{FramepacePlugin, FramepaceSettings, FrametimeLimit, Limiter};
 use bevy_mod_openxr::add_xr_plugins;
+use bevy_mod_xr::session::XrTracker;
 use bevy_mod_openxr::poll_events::{OxrEventHandlerExt, OxrEventIn};
 use openxr::{Event as OxrEvent, SessionState};
 use bevy_xr_utils::tracking_utils::TrackingUtilitiesPlugin;
@@ -370,6 +371,100 @@ fn spawn_vr_hand(
     ));
 }
 
+// Marker for a 3D panel parented to a tracked controller wrist.
+#[derive(Component)]
+pub(crate) struct VrWristHudPanel {
+    pub(crate) is_left: bool,
+}
+
+// Spawn one wrist-mounted panel. Geometry and text are children of the tracked
+// grip anchor, so the complete panel follows the controller pose in world space.
+fn spawn_vr_wrist_panel(
+    commands: &mut Commands,
+    anchor: Entity,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<StandardMaterial>,
+    is_left: bool,
+) {
+    let panel_material = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.018, 0.035, 0.065),
+        metallic: 0.25,
+        perceptual_roughness: 0.38,
+        ..default()
+    });
+    let accent_material = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.08, 0.72, 0.92),
+        emissive: LinearRgba::new(0.02, 0.22, 0.34, 1.0),
+        unlit: true,
+        ..default()
+    });
+    let row_material = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.045, 0.085, 0.12),
+        metallic: 0.1,
+        perceptual_roughness: 0.45,
+        ..default()
+    });
+
+    let panel_mesh = meshes.add(Cuboid::new(0.16, 0.105, 0.006));
+    let accent_mesh = meshes.add(Cuboid::new(0.145, 0.003, 0.002));
+    let row_mesh = meshes.add(Cuboid::new(0.137, 0.014, 0.002));
+
+    // The screen sits above the back of the wrist and tilts toward the player.
+    let panel = commands.spawn((
+        Mesh3d(panel_mesh),
+        MeshMaterial3d(panel_material),
+        Transform::from_xyz(0.0, 0.078, -0.025)
+            .with_rotation(Quat::from_rotation_x(-0.65)),
+        VrWristHudPanel { is_left },
+        ChildOf(anchor),
+    )).id();
+
+    commands.spawn((
+        Mesh3d(accent_mesh),
+        MeshMaterial3d(accent_material.clone()),
+        Transform::from_xyz(0.0, 0.045, 0.004),
+        ChildOf(panel),
+    ));
+
+    let title = if is_left { "PARTY" } else { "QUICK ACCESS" };
+    commands.spawn((
+        Text2d::new(title),
+        TextFont {
+            font_size: 0.012,
+            ..default()
+        },
+        TextColor(Color::srgb(0.55, 0.9, 1.0)),
+        Transform::from_xyz(0.0, 0.029, 0.006),
+        ChildOf(panel),
+    ));
+
+    let entries: [&str; 4] = if is_left {
+        ["CHARACTER 1", "CHARACTER 2", "CHARACTER 3", "CHARACTER 4"]
+    } else {
+        ["SPELLS", "INVENTORY", "MAP", "JOURNAL"]
+    };
+
+    for (index, label) in entries.iter().enumerate() {
+        let y = 0.010 - index as f32 * 0.020;
+        commands.spawn((
+            Mesh3d(row_mesh.clone()),
+            MeshMaterial3d(row_material.clone()),
+            Transform::from_xyz(0.0, y, 0.004),
+            ChildOf(panel),
+        ));
+        commands.spawn((
+            Text2d::new(*label),
+            TextFont {
+                font_size: 0.0085,
+                ..default()
+            },
+            TextColor(Color::srgb(0.82, 0.9, 0.96)),
+            Transform::from_xyz(-0.057, y, 0.006),
+            ChildOf(panel),
+        ));
+    }
+}
+
 // Spawn matching laser beams attached to the two tracked controller poses.
 fn spawn_vr_lasers(
     mut commands: Commands,
@@ -389,10 +484,18 @@ fn spawn_vr_lasers(
         .spawn((
             Transform::default(),
             XrTrackedLeftGrip,
+            XrTracker,
         ))
         .id();
 
     spawn_vr_hand(&mut commands, left_anchor, &mut meshes, &mut materials, true);
+    spawn_vr_wrist_panel(
+        &mut commands,
+        left_anchor,
+        &mut meshes,
+        &mut materials,
+        true,
+    );
 
     commands.spawn((
         Mesh3d(laser_mesh.clone()),
@@ -406,10 +509,18 @@ fn spawn_vr_lasers(
         .spawn((
             Transform::default(),
             XrTrackedRightGrip,
+            XrTracker,
         ))
         .id();
 
     spawn_vr_hand(&mut commands, right_anchor, &mut meshes, &mut materials, false);
+    spawn_vr_wrist_panel(
+        &mut commands,
+        right_anchor,
+        &mut meshes,
+        &mut materials,
+        false,
+    );
 
     commands.spawn((
         Mesh3d(laser_mesh),

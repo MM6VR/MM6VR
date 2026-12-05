@@ -295,6 +295,7 @@ Files in `docs/` — keep this list in sync (Rule 2):
 - `docs/player-physics.md` — PlayerSettings, camera, input, gravity, collision, slopes, doors
 - `docs/game-state.md` — WorldState, GameVariables, Party, MapEvents, save system
 - `docs/hud-rendering.md` — HUD camera, elements, UiState/FooterText, minimap, lighting, sky, terrain shaders
+- `docs/vr-wrist-hud.md` — tracked left/right wrist panels, coordinate setup, current interaction limitations
 - `docs/openmm-data-crate.md` — full openmm-data crate module listing
 - `docs/todo.md` — upcoming work, ordered by priority
 - `docs/superpowers/plans/` — implementation plans for completed features (BLV, doors, HUD, events, sound, party, actors)
